@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0d0d);--panel:light-dark(#f2f2f2,#1a1a1a);--line:light-dark(#cfcfcf,#3a3a3a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#555555,#a8a8a8);--pri:light-dark(#000000,#ffffff);--priink:light-dark(#ffffff,#000000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow","Roboto","Segoe UI",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
@@ -49,10 +50,7 @@ header{background:#000;color:#fff}
 .memb .vac{opacity:.6;font-style:italic;font-weight:400}
 .hacts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-self:flex-start}
 .hacts button{background:#000;color:#fff;border-color:#fff}
-nav{display:flex;gap:2px;overflow-x:auto;position:sticky;top:0;background:#000;z-index:5}
-nav button{flex:none;border:0;border-radius:6px 6px 0 0;background:transparent;color:#fff;opacity:.75;font-weight:600;padding:10px 14px}
-nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
-@media(max-width:600px){#logoBox{width:64px;height:64px}.memb .rub{display:none}.hacts{margin-left:0;width:100%}.hacts button{flex:1}}
+@media(max-width:600px){#logoBox{width:54px;height:54px}.memb{gap:10px;padding-top:10px;padding-bottom:10px}.memb h1{font-size:24px}.memb .rub{display:none}.memb .dat{font-size:12.5px}.hacts{margin-left:0;width:100%}.hacts button{flex:1;min-height:40px}.kpis{grid-template-columns:1fr 1fr!important}.kpis b,.kpis button b{font-size:22px!important}}
 </style>
 <header>
  <div class="wrap memb">
@@ -73,14 +71,26 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
   </div>
  </div>
 </header>
-<nav role="tablist" class="wrap" style="max-width:none">
- <button role="tab" data-tab="ot" aria-selected="true">Orden de trabajo</button>
- <button role="tab" data-tab="hist" aria-selected="false">Historial</button>
- <button role="tab" data-tab="veh" aria-selected="false">Vehículos</button>
- <button role="tab" data-tab="stock" aria-selected="false">Stock</button>
- <button role="tab" data-tab="bib" aria-selected="false">Manuales</button>
- <button role="tab" data-tab="cfg" aria-selected="false">Datos del taller</button>
-</nav>
+<style>
+.layout{display:grid;grid-template-columns:232px minmax(0,1fr)}
+#side{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;border-right:1px solid var(--line);padding:8px 8px 40px;background:var(--bg)}
+#side h4{font-size:12px;color:var(--mute);margin:16px 10px 4px;font-weight:700}
+#side button{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;background:none;min-height:42px;text-align:left;padding:8px 12px;font-size:15px}
+#side button[aria-current=page]{background:var(--pri);color:var(--priink);font-weight:700}
+.badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--pri);color:var(--priink);font-size:12px;font-weight:700;text-align:center;line-height:20px}
+#side button[aria-current=page] .badge{background:var(--priink);color:var(--pri)}
+#bot{display:none}
+@media(max-width:860px){.layout{display:block}#side{display:none;position:fixed;inset:0 0 62px 0;z-index:12;max-height:none;border:0;padding-bottom:30px}#side.abierto{display:block}
+ #bot{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:#000;z-index:13;padding-bottom:env(safe-area-inset-bottom)}
+ #bot button{background:none;border:0;border-radius:0;color:#fff;font-size:12px;min-height:60px;flex-direction:column;gap:2px;padding:4px 2px;opacity:.75;position:relative}
+ #bot button[aria-current=page]{opacity:1;font-weight:700;box-shadow:inset 0 3px 0 #fff}
+ #bot svg{width:22px;height:22px}
+ #bot .badge{background:#fff;color:#000;position:absolute;top:6px;left:56%;font-size:11px;line-height:17px;min-width:18px}
+ #toast{bottom:76px}}
+</style>
+<div class="layout">
+<aside id="side" aria-label="Menú"></aside>
+
 
 <style>
 main{padding:18px 0 70px}
@@ -109,11 +119,11 @@ details.ayuda code{background:var(--panel);padding:1px 5px;border-radius:4px;col
 #sugBox button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;min-height:42px;border-bottom:1px solid var(--line);font-size:15px}
 #sugBox button.act,#sugBox button:hover{background:var(--panel)}
 </style>
-<main class="wrap">
+<main class="wrap" style="max-width:1240px;width:100%">
 <div id="aviso" class="msg hide" role="status"></div>
 
 <!-- ORDEN -->
-<section id="tab-ot">
+<section id="tab-ot" class="hide">
  <div class="otbar">
   <h2 id="otTitulo">Nueva orden de trabajo</h2>
   <div class="acts">
@@ -130,7 +140,7 @@ details.ayuda code{background:var(--panel);padding:1px 5px;border-radius:4px;col
  <div class="sec"><h2>Estado</h2><div class="body grid">
   <label>Estado de la orden<select data-k="estado"><option>Recepción</option><option>Presupuestada</option><option>Aprobada por el cliente</option><option>En reparación</option><option>Terminada</option><option>Entregada</option></select></label>
   <label>Fecha de ingreso<input type="date" data-k="fecha"></label>
-  <label>Mecánico a cargo<input data-k="mecanico"></label>
+  <label>Mecánico a cargo<input data-k="mecanico" list="dlEmpleados"></label>
   <label>Número de factura<input data-k="factura" placeholder="Sin facturar"></label>
  </div></div>
 
@@ -141,6 +151,7 @@ details.ayuda code{background:var(--panel);padding:1px 5px;border-radius:4px;col
   <label>Correo electrónico<input type="email" data-k="cliente.email"></label>
   <label>Documento para la factura<select data-k="cliente.docTipo"><option value="99">Consumidor final</option><option value="96">DNI</option><option value="80">CUIT</option></select></label>
   <label>Número de documento<input inputmode="numeric" data-k="cliente.doc"></label>
+  <label>Recomendado por (otro cliente)<input data-k="cliente.referido" list="dlClientes"></label>
  </div></div>
 
  <div class="sec"><h2>Vehículo <small id="vehHist"></small></h2><div class="body">
@@ -220,6 +231,16 @@ details.ayuda code{background:var(--panel);padding:1px 5px;border-radius:4px;col
   <p class="note">Al escribir la descripción de un repuesto o insumo, aparecen sugerencias del stock. Los que salen del stock se descuentan al guardar la orden.</p>
   <label style="margin-top:14px">Observaciones para el cliente<textarea data-k="obs" rows="3"></textarea></label>
  </div></div>
+ <div class="sec"><h2>Cobro <small id="pSaldo"></small></h2><div class="body">
+  <div class="scroll"><table class="stack" id="tPagos"></table></div>
+  <div class="grid" style="margin-top:10px;align-items:end">
+   <label>Monto<input inputmode="decimal" id="pMonto"></label>
+   <label>Medio de pago<select id="pMedio"><option>Efectivo</option><option>Transferencia</option><option>QR de Mercado Pago</option><option>Tarjeta de débito</option><option>Tarjeta de crédito</option><option>Cuenta corriente</option></select></label>
+   <label>Fecha<input type="date" id="pFecha"></label>
+   <button type="button" class="pri" id="pAdd">Registrar cobro</button>
+  </div>
+  <p class="note">Los cobros se guardan al tocar "Guardar orden" y suman en Ingresos y gastos y en los puntos del cliente.</p>
+ </div></div>
  </form>
 </section>
 
@@ -233,7 +254,8 @@ details.ayuda code{background:var(--panel);padding:1px 5px;border-radius:4px;col
 
 <!-- VEHICULOS -->
 <section id="tab-veh" class="hide">
- <div class="otbar"><h2>Vehículos y clientes</h2></div>
+ <div class="otbar"><h2>Clientes y vehículos</h2></div>
+ <div class="kpis" id="vKpis"></div>
  <div class="buscar"><input type="search" id="vBus" data-buscar="veh" placeholder="Buscar por dominio, marca, modelo, cliente…"></div>
  <details class="ayuda"><summary>Cómo buscar</summary><div class="ayudaTxt"></div></details>
  <div class="scroll"><table class="stack" id="tVeh"></table></div>
@@ -244,7 +266,7 @@ details.ayuda code{background:var(--panel);padding:1px 5px;border-radius:4px;col
 .kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin-bottom:16px}
 .kpis div{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .kpis span{display:block;font-size:13px;color:var(--mute)}
-.kpis b{font:700 30px "Barlow Condensed","Arial Narrow",sans-serif}
+.kpis b{font:700 clamp(22px,2.6vw,30px) "Barlow Condensed","Arial Narrow",sans-serif;overflow-wrap:anywhere}
 .kpis .big{background:var(--pri);color:var(--priink)}.kpis .big span{color:var(--priink);opacity:.8}
 .cod{font-family:ui-monospace,monospace;font-weight:700}
 tr.bajo td{background:light-dark(#ececec,#262626)}
@@ -260,6 +282,89 @@ tr.bajo td{background:light-dark(#ececec,#262626)}
  </div>
  <details class="ayuda"><summary>Cómo buscar</summary><div class="ayudaTxt"></div></details>
  <div class="scroll"><table class="stack" id="tStock"></table></div>
+</section>
+
+<!-- INICIO -->
+<style>
+.kpis button{display:block;text-align:left;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg);width:100%;min-height:0}
+.kpis button span{display:block;font-size:13px;color:var(--mute)}
+.kpis button b{font:700 clamp(22px,2.6vw,32px) "Barlow Condensed","Arial Narrow",sans-serif}
+.kpis button.big{background:var(--pri);color:var(--priink);border-color:var(--pri)}.kpis button.big span{color:var(--priink);opacity:.8}
+.pasos{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin:0 0 18px}
+.pasos div{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.pasos b{display:block;font:700 20px "Barlow Condensed","Arial Narrow",sans-serif}
+.lista{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lista>div{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.lista>div:last-child{border-bottom:0}
+.lista small{color:var(--mute)}
+.est{font-size:12px;font-weight:700;padding:2px 8px;border-radius:12px;border:1px solid var(--pri);white-space:nowrap}
+.est.vencido{background:var(--pri);color:var(--priink)}
+.est.proximo{border-style:dashed}
+</style>
+<section id="tab-inicio">
+ <div class="otbar"><h2>Inicio</h2><button type="button" class="pri" id="iNuevo" style="font-size:18px;padding:10px 22px">Nuevo ingreso</button></div>
+ <div class="buscar"><input type="search" id="iBus" placeholder="Buscar en todo: dominio, cliente, orden, repuesto…"></div>
+ <div id="iRes"></div>
+ <div class="kpis" id="iKpis"></div>
+ <div class="pasos"><div><b>1. Recibir el auto</b>Orden de trabajo con fotos, kilometraje y lo que cuenta el cliente.</div><div><b>2. Presupuestar y reparar</b>Repuestos, insumos y mano de obra. Se manda por WhatsApp para que lo apruebe.</div><div><b>3. Entregar y cobrar</b>Cobro, factura y etiqueta QR nueva para el auto.</div></div>
+ <div class="g2">
+  <div><h3 style="font-size:22px;margin:0 0 8px">Turnos de hoy</h3><div class="lista" id="iTurnos"></div></div>
+  <div><h3 style="font-size:22px;margin:0 0 8px">Para avisar al cliente</h3><div class="lista" id="iAlertas"></div></div>
+  <div><h3 style="font-size:22px;margin:0 0 8px">Últimas órdenes</h3><div class="lista" id="iOrdenes"></div></div>
+  <div><h3 style="font-size:22px;margin:0 0 8px">Stock bajo el mínimo</h3><div class="lista" id="iStock"></div></div>
+ </div>
+</section>
+
+<!-- TURNOS -->
+<section id="tab-turnos" class="hide">
+ <div class="otbar"><h2>Turnos</h2><button type="button" class="pri" id="tNuevo">Nuevo turno</button></div>
+ <div class="acts" style="margin-bottom:12px;align-items:center"><button type="button" id="tAnt" aria-label="Día anterior">Anterior</button><input type="date" id="tDia" style="width:auto"><button type="button" id="tSig" aria-label="Día siguiente">Siguiente</button><button type="button" id="tHoy">Hoy</button></div>
+ <div class="kpis" id="tKpis"></div>
+ <div class="scroll"><table class="stack" id="tTurnos"></table></div>
+</section>
+
+<!-- RECORDATORIOS -->
+<section id="tab-alertas" class="hide">
+ <div class="otbar"><h2>Recordatorios</h2></div>
+ <p class="note" style="margin:-6px 0 12px">El próximo service se calcula por kilómetros y por fecha: avisa con el que llegue primero. Los kilómetros de hoy se estiman con el uso que el auto viene teniendo. Nada se manda sin que lo confirmes.</p>
+ <div class="chips" id="aFiltros" style="margin-bottom:12px"></div>
+ <div class="buscar"><input type="search" id="aBus" data-buscar="veh" placeholder="Buscar por dominio, cliente…"></div>
+ <div class="scroll"><table class="stack" id="tAlertas"></table></div>
+</section>
+
+<!-- CATALOGO -->
+<section id="tab-serv" class="hide">
+ <div class="otbar"><h2>Catálogo de servicios</h2><button type="button" class="pri" id="cvNuevo">Nuevo servicio</button></div>
+ <p class="note" style="margin:-6px 0 12px">Cada servicio tiene un tiempo estándar. El precio sale de multiplicarlo por el valor de la hora de taller. En la orden, al escribir la tarea aparecen estos servicios.</p>
+ <div class="buscar"><input type="search" id="cvBus" placeholder="Buscar servicio"></div>
+ <div class="scroll"><table class="stack" id="tServ"></table></div>
+</section>
+
+<!-- CAJA -->
+<section id="tab-caja" class="hide">
+ <div class="otbar"><h2>Ingresos y gastos</h2><div class="acts"><button type="button" class="pri" id="cjGasto">Nuevo gasto</button><button type="button" id="cjIngreso">Otro ingreso</button></div></div>
+ <div class="acts" style="margin-bottom:12px;align-items:center"><label style="margin:0">Mes<input type="month" id="cjMes" style="width:auto"></label></div>
+ <div class="kpis" id="cjKpis"></div>
+ <div class="scroll"><table class="stack" id="tCaja"></table></div>
+</section>
+
+<!-- EMPLEADOS -->
+<section id="tab-emp" class="hide">
+ <div class="otbar"><h2>Empleados</h2><button type="button" class="pri" id="emNuevo">Nuevo empleado</button></div>
+ <div class="acts" style="margin-bottom:12px;align-items:center"><label style="margin:0">Mes<input type="month" id="emMes" style="width:auto"></label></div>
+ <div class="kpis" id="emKpis"></div>
+ <div class="scroll"><table class="stack" id="tEmp"></table></div>
+</section>
+
+<!-- FIDELIDAD -->
+<section id="tab-puntos" class="hide">
+ <div class="otbar"><h2 id="fTitulo">Puntos Argentos</h2><button type="button" class="pri" id="fRecNueva">Nueva recompensa</button></div>
+ <p class="note" style="margin:-6px 0 12px" id="fReglas"></p>
+ <div class="kpis" id="fKpis"></div>
+ <h3 style="font-size:22px;margin:0 0 8px">Recompensas</h3>
+ <div class="lista" id="fRecs" style="margin-bottom:18px"></div>
+ <div class="buscar"><input type="search" id="fBus" data-buscar="veh" placeholder="Buscar cliente"></div>
+ <div class="scroll"><table class="stack" id="tPuntos"></table></div>
 </section>
 
 <!-- MANUALES -->
@@ -314,13 +419,35 @@ tr.bajo td{background:light-dark(#ececec,#262626)}
    <div id="k-res" class="note"></div>
    <p class="note" id="k-uso"></p>
   </div></div>
+  <div class="sec"><h2>Recordatorios</h2><div class="body grid">
+   <label>Service cada (kilómetros)<input id="c-intKm" inputmode="numeric"></label>
+   <label>o cada (meses)<input id="c-intMeses" inputmode="numeric"></label>
+   <label>Avisar con anticipación de (días)<input id="c-anticipa" inputmode="numeric"></label>
+   <label>Días mínimos entre avisos<input id="c-minDias" inputmode="numeric"></label>
+   <label>Uso estimado si no hay historial (kilómetros por día)<input id="c-kmDia" inputmode="numeric"></label>
+   <label style="grid-column:1/-1">Texto del aviso<textarea id="c-texto" rows="3"></textarea></label>
+   <p class="note" style="grid-column:1/-1;margin:0">Se reemplaza solo: {cliente}, {vehiculo}, {dominio}, {cuando}.</p>
+  </div></div>
+  <div class="sec"><h2>Fidelidad</h2><div class="body grid">
+   <label>Nombre del programa<input id="c-fNombre"></label>
+   <label>Puntos por cada $ 1.000 cobrados<input id="c-fPts" inputmode="decimal"></label>
+   <label>Puntos por recomendar a un cliente<input id="c-fRef" inputmode="numeric"></label>
+   <label>Visitas para el premio de sellos (2 a 12)<input id="c-fSellos" inputmode="numeric"></label>
+   <label style="grid-column:1/-1">Premio de sellos<input id="c-fPremio"></label>
+  </div></div>
+  <div class="sec"><h2>Impuestos y apariencia</h2><div class="body grid">
+   <label>Impuesto estimado sobre ingresos (%)<input id="c-imp" inputmode="decimal"></label>
+   <label>Tema<select id="c-tema"><option value="auto">Automático, según el celular</option><option value="claro">Claro: fondo blanco</option><option value="oscuro">Oscuro: fondo negro</option></select></label>
+  </div></div>
  </div>
  <button type="button" class="pri" id="c-save">Guardar datos del taller</button>
 </section>
 </main>
 </div>
+</div>
+<nav id="bot" aria-label="Menú rápido"></nav>
 
-<datalist id="dlClientes"></datalist><datalist id="dlDominios"></datalist><datalist id="dlMarcas"></datalist><datalist id="dlModelos"></datalist>
+<datalist id="dlClientes"></datalist><datalist id="dlEmpleados"></datalist><datalist id="dlCatGasto"><option value="Alquiler"><option value="Luz"><option value="Gas"><option value="Internet y teléfono"><option value="Herramientas"><option value="Combustible"><option value="Impuestos"><option value="Sueldos"><option value="Repuestos e insumos"><option value="Otros"></datalist><datalist id="dlDominios"></datalist><datalist id="dlMarcas"></datalist><datalist id="dlModelos"></datalist>
 <div id="sugBox" class="hide" role="listbox"></div>
 <div id="toast" class="hide" role="status"></div>
 
@@ -365,6 +492,16 @@ tr.bajo td{background:light-dark(#ececec,#262626)}
  .doc p.tx{margin:0 0 2mm;white-space:pre-wrap}
 }
 </style>
+<style>
+.tj{width:90mm;height:55mm;border:.3mm solid #000;border-radius:3mm;overflow:hidden;background:#fff;color:#000;font:8pt/1.25 Arial,sans-serif;display:flex;flex-direction:column}
+.tjh{background:#000;color:#fff;display:flex;align-items:center;gap:2mm;padding:1.5mm 3mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tjh img{width:9mm;height:9mm;background:#fff;border-radius:1mm;object-fit:contain}.tjh b{font-size:12pt;letter-spacing:.5pt}
+.tjb{flex:1;display:flex;gap:3mm;align-items:center;padding:1.5mm 3mm}.tjb svg{flex:none}
+.tjd{font:700 15pt Arial,sans-serif;letter-spacing:1pt}.tjp{margin-top:1.5mm;font-weight:700}.tjs{margin-top:1.5mm;font-size:7pt}
+.tjf{font-size:6.5pt;padding:0 3mm 1.5mm;text-align:center}
+.tr{background:#fff;color:#000;font:9pt/1.3 Arial,sans-serif;text-align:center;padding:4mm 3mm;display:flex;flex-direction:column;align-items:center;gap:1.5mm}
+.tr img{width:16mm;height:16mm;object-fit:contain}.tr b{font-size:12pt}
+</style>
 <div id="printArea"></div>
 
 <script src="lib/JsBarcode.all.min.js"></script>
@@ -395,12 +532,12 @@ const TOL_ATRAS=5000,TOL_ADELANTE=3000;
 const AYUDA=`<p style="margin:4px 0">Escribí palabras sueltas: aparecen los resultados que tienen <b>todas</b>. Además:</p><ul style="margin:4px 0;padding-left:20px"><li><code>"bomba de agua"</code> busca la frase exacta</li><li><code>+filtro</code> la palabra tiene que estar</li><li><code>-usado</code> deja afuera lo que tenga esa palabra</li><li><code>bom*</code> el asterisco reemplaza cualquier cantidad de letras (bomba, bombín…)</li><li><code>p0?71</code> el signo de pregunta reemplaza una sola letra o número</li><li><code>gol | corsa</code> o <code>gol O corsa</code> trae cualquiera de las dos</li><li>Un número busca también por código: <code>000123</code> o <code>123</code></li></ul>`;
 
 /* ---------- base de datos del equipo (IndexedDB) ---------- */
-const STORES=['clientes','vehiculos','ordenes','manuales','config','stock','movs'];
+const STORES=['clientes','vehiculos','ordenes','manuales','config','stock','movs','turnos','servicios','gastos','empleados','recompensas','canjes'];
 const C={};STORES.forEach(s=>C[s]=new Map());
 let idb=null;
 const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const os=(s,m)=>idb.transaction(s,m||'readonly').objectStore(s);
-function abrirIdb(){return new Promise((res,rej)=>{const r=indexedDB.open('taller-argentos',1);r.onupgradeneeded=()=>{for(const s of[...STORES,'files'])if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function abrirIdb(){return new Promise((res,rej)=>{const r=indexedDB.open('taller-argentos',2);r.onupgradeneeded=()=>{for(const s of[...STORES,'files'])if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function cargarTodo(){for(const s of STORES){const k=await rq(os(s).getAllKeys()),v=await rq(os(s).getAll());k.forEach((x,i)=>{if(!C[s].has(x))C[s].set(x,v[i])})}}
 async function put(col,id,data){C[col].set(id,data);if(idb)await rq(os(col,'readwrite').put(structuredClone(data),id));refresh(col)}
 async function del(col,id){C[col].delete(id);if(idb)await rq(os(col,'readwrite').delete(id));refresh(col)}
@@ -411,9 +548,9 @@ async function delFile(id){try{if(idb)await rq(os('files','readwrite').delete(id
 async function hidratar(root=document){for(const img of root.querySelectorAll('img[data-file]')){const id=img.dataset.file;if(!urls.has(id)){const b=await getFile(id);if(b)urls.set(id,URL.createObjectURL(b))}if(urls.has(id))img.src=urls.get(id)}}
 async function comprimir(file,max=1600){try{const img=await createImageBitmap(file);const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.82))}catch(e){return file}}
 
-const cfg=()=>Object.assign({valorHora:'',margen:'40',wa:'',email:'',cuit:'',pv:'1',cbte:'11',empresa:'',logo:null,ew:'50',eh:'30',etipo:'barras',eprecio:'no'},C.config.get('taller')||{});
-const blankOT=()=>({id:uid(),numero:null,estado:'Recepción',fecha:hoy(),mecanico:'',factura:'',cliente:{nombre:'',tel:'',wa:'',email:'',docTipo:'99',doc:''},clienteId:'',veh:{dominio:'',marca:'',modelo:'',anio:'',chasis:'',motor:''},km:'',combustible:'',rubros:[],fotos:{},extras:[null,null,null],sintomas:'',diagMec:'',scanner:[{cod:'',desc:'',estado:'Activo'}],scannerNota:'',checks:[],repuestos:[{desc:'',cod:'',cant:'1',precio:'',stockId:''}],insumos:[{tipo:'Lubricantes',desc:'',cant:'1',precio:'',stockId:''}],mo:[{desc:'',horas:''}],valorHora:cfg().valorHora,obs:'',descontado:{},creado:Date.now()});
-let ot=blankOT(),tab='ot',sugCache=[];
+const cfg=()=>Object.assign({valorHora:'',margen:'40',wa:'',email:'',cuit:'',pv:'1',cbte:'11',empresa:'',logo:null,ew:'50',eh:'30',etipo:'barras',eprecio:'no',intKm:'10000',intMeses:'6',anticipa:'15',minDias:'7',kmDia:'30',texto:'Hola {cliente}, te escribimos de Taller Argentos. A tu {vehiculo} (dominio {dominio}) le toca el próximo service {cuando}. ¿Querés que te reservemos un turno?',fNombre:'Puntos Argentos',fPts:'1',fRef:'50',fSellos:'6',fPremio:'Mano de obra sin cargo en el próximo cambio de aceite',imp:'0',tema:'auto'},C.config.get('taller')||{});
+const blankOT=()=>({id:uid(),numero:null,estado:'Recepción',fecha:hoy(),mecanico:'',factura:'',cliente:{nombre:'',tel:'',wa:'',email:'',docTipo:'99',doc:'',referido:''},clienteId:'',pagos:[],turnoId:'',veh:{dominio:'',marca:'',modelo:'',anio:'',chasis:'',motor:''},km:'',combustible:'',rubros:[],fotos:{},extras:[null,null,null],sintomas:'',diagMec:'',scanner:[{cod:'',desc:'',estado:'Activo'}],scannerNota:'',checks:[],repuestos:[{desc:'',cod:'',cant:'1',precio:'',stockId:''}],insumos:[{tipo:'Lubricantes',desc:'',cant:'1',precio:'',stockId:''}],mo:[{desc:'',horas:''}],valorHora:cfg().valorHora,obs:'',descontado:{},creado:Date.now()});
+let ot=blankOT(),tab='inicio',sugCache=[];
 
 function aviso(t){const a=$('#aviso');a.textContent=t;a.classList.remove('hide');clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.classList.add('hide'),8000)}
 function toast(t){const a=$('#toast');a.textContent=t;a.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>a.classList.add('hide'),3500)}
@@ -458,10 +595,10 @@ function pintarLista(k){({hist:pintarHist,veh:pintarVeh,stock:pintarStock,bib:pi
 /* ---------- membrete y configuración ---------- */
 function pintarMembrete(){const c=cfg();for(const[id,v]of[['#mWa',c.wa],['#mMail',c.email],['#mCuit',c.cuit]]){const e=$(id);e.textContent=v||'a completar';e.className=v?'':'vac'}
  const i=$('#logoImg');if(c.logo?.id){i.dataset.file=c.logo.id;hidratar($('#logoBox'))}else{delete i.dataset.file;i.src='logo.jpg'}}
-function pintarCfg(){const c=cfg();const m={'#c-wa':c.wa,'#c-mail':c.email,'#c-cuit':c.cuit,'#c-vh':c.valorHora,'#c-margen':c.margen,'#c-pv':c.pv,'#c-cbte':c.cbte,'#c-emp':c.empresa,'#c-ew':c.ew,'#c-eh':c.eh,'#c-etipo':c.etipo,'#c-eprecio':c.eprecio};for(const k in m){const e=$(k);if(document.activeElement!==e)e.value=m[k]??''}}
+function pintarCfg(){const c=cfg();const m={'#c-wa':c.wa,'#c-mail':c.email,'#c-cuit':c.cuit,'#c-vh':c.valorHora,'#c-margen':c.margen,'#c-pv':c.pv,'#c-cbte':c.cbte,'#c-emp':c.empresa,'#c-ew':c.ew,'#c-eh':c.eh,'#c-etipo':c.etipo,'#c-eprecio':c.eprecio,'#c-intKm':c.intKm,'#c-intMeses':c.intMeses,'#c-anticipa':c.anticipa,'#c-minDias':c.minDias,'#c-kmDia':c.kmDia,'#c-texto':c.texto,'#c-fNombre':c.fNombre,'#c-fPts':c.fPts,'#c-fRef':c.fRef,'#c-fSellos':c.fSellos,'#c-fPremio':c.fPremio,'#c-imp':c.imp,'#c-tema':c.tema};for(const k in m){const e=$(k);if(document.activeElement!==e)e.value=m[k]??''}}
 $('#c-logo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const old=cfg().logo;const r=await putFile(await comprimir(f,600));await put('config','taller',{...cfg(),logo:r});if(old?.id)delFile(old.id);toast('Logo cambiado')});
 $('#c-logoDel').addEventListener('click',async()=>{const old=cfg().logo;await put('config','taller',{...cfg(),logo:null});if(old?.id)delFile(old.id)});
-$('#c-save').addEventListener('click',async()=>{const g=id=>$(id).value.trim();await put('config','taller',{...cfg(),wa:g('#c-wa'),email:g('#c-mail'),cuit:g('#c-cuit'),valorHora:g('#c-vh'),margen:g('#c-margen'),pv:g('#c-pv')||'1',cbte:g('#c-cbte'),empresa:g('#c-emp'),ew:g('#c-ew')||'50',eh:g('#c-eh')||'30',etipo:g('#c-etipo'),eprecio:g('#c-eprecio')});toast('Datos del taller guardados')});
+$('#c-save').addEventListener('click',async()=>{const g=id=>$(id).value.trim();await put('config','taller',{...cfg(),wa:g('#c-wa'),email:g('#c-mail'),cuit:g('#c-cuit'),valorHora:g('#c-vh'),margen:g('#c-margen'),pv:g('#c-pv')||'1',cbte:g('#c-cbte'),empresa:g('#c-emp'),ew:g('#c-ew')||'50',eh:g('#c-eh')||'30',etipo:g('#c-etipo'),eprecio:g('#c-eprecio'),intKm:g('#c-intKm'),intMeses:g('#c-intMeses'),anticipa:g('#c-anticipa'),minDias:g('#c-minDias'),kmDia:g('#c-kmDia'),texto:g('#c-texto'),fNombre:g('#c-fNombre')||'Puntos Argentos',fPts:g('#c-fPts'),fRef:g('#c-fRef'),fSellos:String(Math.min(12,Math.max(2,parseInt(g('#c-fSellos'))||6))),fPremio:g('#c-fPremio'),imp:g('#c-imp'),tema:g('#c-tema')});toast('Datos del taller guardados')});
 
 function refresh(col){
  if(col==='config'){pintarMembrete();pintarCfg()}
@@ -470,30 +607,39 @@ function refresh(col){
  if(['ordenes','vehiculos','clientes'].includes(col)){pintarHist();pintarVeh();pintarPrevias()}
  if(col==='manuales')pintarBib();
  if(col==='stock'||col==='movs')pintarStock();
+ if(col==='turnos')pintarTurnos();
+ if(col==='servicios')pintarServ();
+ if(['gastos','ordenes','movs','empleados'].includes(col)){pintarCaja();pintarEmp()}
+ if(col==='empleados')$('#dlEmpleados').innerHTML=[...C.empleados.values()].filter(x=>x.activo!==false).map(x=>`<option value="${esc(x.nombre)}">`).join('');
+ if(['ordenes','clientes','recompensas','canjes','config'].includes(col))pintarPuntos();
+ if(['ordenes','vehiculos','clientes','config','turnos'].includes(col)){pintarAlertas()}
+ pintarInicio();
+ if(col==='config')aplicarTema();
 }
 
 /* ---------- orden de trabajo ---------- */
 const stockTag=r=>{const s=r.stockId&&C.stock.get(r.stockId);return s?`<br><small class="note">Del stock: <span class="cod">${esc(s.codigo)}</span> · hay ${esc(cant(s.cantidad))}</small>`:''};
 function filaRep(r,i){return `<tr><td><input data-row="repuestos" data-i="${i}" data-f="desc" data-stocksug="1" value="${esc(r.desc)}" aria-label="Descripción">${stockTag(r)}</td><td><input data-row="repuestos" data-i="${i}" data-f="cod" value="${esc(r.cod)}" aria-label="Código"></td><td><input inputmode="decimal" data-row="repuestos" data-i="${i}" data-f="cant" value="${esc(r.cant)}" style="max-width:80px" aria-label="Cantidad"></td><td><input inputmode="decimal" data-row="repuestos" data-i="${i}" data-f="precio" value="${esc(r.precio)}" aria-label="Precio unitario"></td><td class="n" data-sub="repuestos-${i}"></td><td><button type="button" class="lnk" data-act="delRow" data-row="repuestos" data-i="${i}">Quitar</button></td></tr>`}
 function filaIns(r,i){return `<tr><td><select data-row="insumos" data-i="${i}" data-f="tipo" aria-label="Tipo">${TIPOS_INS.map(t=>`<option${t===r.tipo?' selected':''}>${t}</option>`).join('')}</select></td><td><input data-row="insumos" data-i="${i}" data-f="desc" data-stocksug="1" value="${esc(r.desc)}" aria-label="Descripción">${stockTag(r)}</td><td><input inputmode="decimal" data-row="insumos" data-i="${i}" data-f="cant" value="${esc(r.cant)}" style="max-width:80px" aria-label="Cantidad"></td><td><input inputmode="decimal" data-row="insumos" data-i="${i}" data-f="precio" value="${esc(r.precio)}" aria-label="Precio unitario"></td><td class="n" data-sub="insumos-${i}"></td><td><button type="button" class="lnk" data-act="delRow" data-row="insumos" data-i="${i}">Quitar</button></td></tr>`}
-function filaMo(r,i){return `<tr><td><input data-row="mo" data-i="${i}" data-f="desc" value="${esc(r.desc)}" aria-label="Tarea"></td><td><input inputmode="decimal" data-row="mo" data-i="${i}" data-f="horas" value="${esc(r.horas)}" style="max-width:90px" aria-label="Horas"></td><td class="n" data-sub="mo-${i}"></td><td><button type="button" class="lnk" data-act="delRow" data-row="mo" data-i="${i}">Quitar</button></td></tr>`}
+function filaMo(r,i){return `<tr><td><input data-row="mo" data-i="${i}" data-f="desc" data-servsug="1" value="${esc(r.desc)}" aria-label="Tarea"></td><td><input inputmode="decimal" data-row="mo" data-i="${i}" data-f="horas" value="${esc(r.horas)}" style="max-width:90px" aria-label="Horas"></td><td class="n" data-sub="mo-${i}"></td><td><button type="button" class="lnk" data-act="delRow" data-row="mo" data-i="${i}">Quitar</button></td></tr>`}
 function filaScan(r,i){return `<tr><td><input data-row="scanner" data-i="${i}" data-f="cod" value="${esc(r.cod)}" placeholder="P0301" style="text-transform:uppercase" aria-label="Código"></td><td><input data-row="scanner" data-i="${i}" data-f="desc" value="${esc(r.desc)}" aria-label="Descripción"></td><td><select data-row="scanner" data-i="${i}" data-f="estado" aria-label="Estado">${['Activo','Pendiente','Histórico','Borrado'].map(t=>`<option${t===r.estado?' selected':''}>${t}</option>`).join('')}</select></td><td><button type="button" class="lnk" data-act="delRow" data-row="scanner" data-i="${i}">Quitar</button></td></tr>`}
 function filaChk(r,i){return `<tr><td><input data-row="checks" data-i="${i}" data-f="item" value="${esc(r.item)}" aria-label="Punto"></td><td>${esc(r.fuente||'Cargado a mano')}</td><td><select data-row="checks" data-i="${i}" data-f="estado" aria-label="Resultado">${['Pendiente','Verificado, en buen estado','Reemplazar','Reemplazado','El cliente no autorizó'].map(t=>`<option${t===r.estado?' selected':''}>${t}</option>`).join('')}</select></td><td><button type="button" class="lnk" data-act="delRow" data-row="checks" data-i="${i}">Quitar</button></td></tr>`}
 const TB={repuestos:['#tRep','<tr><th>Descripción</th><th>Código</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th><th></th></tr>',filaRep],insumos:['#tIns','<tr><th>Tipo</th><th>Descripción</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th><th></th></tr>',filaIns],mo:['#tMo','<tr><th>Tarea</th><th>Horas</th><th>Subtotal</th><th></th></tr>',filaMo],scanner:['#tScan','<tr><th>Código de falla</th><th>Descripción</th><th>Estado</th><th></th></tr>',filaScan],checks:['#tChecks','<tr><th>Punto a verificar</th><th>Origen</th><th>Resultado</th><th></th></tr>',filaChk]};
 const NUEVA={repuestos:()=>({desc:'',cod:'',cant:'1',precio:'',stockId:''}),insumos:()=>({tipo:'Lubricantes',desc:'',cant:'1',precio:'',stockId:''}),mo:()=>({desc:'',horas:''}),scanner:()=>({cod:'',desc:'',estado:'Activo'}),checks:()=>({item:'',fuente:'',estado:'Pendiente'})};
 function tabla(k){const[s,h,f]=TB[k];$(s).innerHTML=`<thead>${h}</thead><tbody>${ot[k].map(f).join('')}</tbody>`;if(k==='checks'&&!ot.checks.length)$(s).innerHTML='<tbody><tr><td class="note">Todavía no hay puntos. Usá "Sugerir" o cargalos a mano.</td></tr></tbody>';calc()}
 const totalOT=o=>{const s=a=>(a||[]).reduce((t,r)=>t+num(r.cant)*num(r.precio),0);const vh=num(o.valorHora);const rep=s(o.repuestos),ins=s(o.insumos),mo=(o.mo||[]).reduce((t,r)=>t+num(r.horas)*vh,0),hs=(o.mo||[]).reduce((t,r)=>t+num(r.horas),0);return{rep,ins,mo,hs,total:rep+ins+mo}};
-function calc(){const vh=num(ot.valorHora);for(const k of['repuestos','insumos'])ot[k].forEach((r,i)=>{const c=$(`[data-sub="${k}-${i}"]`);if(c)c.textContent=money(num(r.cant)*num(r.precio))});ot.mo.forEach((r,i)=>{const c=$(`[data-sub="mo-${i}"]`);if(c)c.textContent=money(num(r.horas)*vh)});const t=totalOT(ot);$('#totales').innerHTML=`<div><span>Repuestos</span><b>${money(t.rep)}</b></div><div><span>Insumos</span><b>${money(t.ins)}</b></div><div><span>Mano de obra (${cant(t.hs)} horas)</span><b>${money(t.mo)}</b></div><div class="big"><span>Total del presupuesto</span><b>${money(t.total)}</b></div>`}
+function calc(){const vh=num(ot.valorHora);for(const k of['repuestos','insumos'])ot[k].forEach((r,i)=>{const c=$(`[data-sub="${k}-${i}"]`);if(c)c.textContent=money(num(r.cant)*num(r.precio))});ot.mo.forEach((r,i)=>{const c=$(`[data-sub="mo-${i}"]`);if(c)c.textContent=money(num(r.horas)*vh)});const t=totalOT(ot);$('#totales').innerHTML=`<div><span>Repuestos</span><b>${money(t.rep)}</b></div><div><span>Insumos</span><b>${money(t.ins)}</b></div><div><span>Mano de obra (${cant(t.hs)} horas)</span><b>${money(t.mo)}</b></div><div class="big"><span>Total del presupuesto</span><b>${money(t.total)}</b></div>`;pintarSaldo()}
 function pintarFotos(){const slot=(key,nom,f)=>`<div class="foto"><div class="ph">${f?`<img alt="${esc(nom)}" data-file="${esc(f.id)}">`:'Sin foto'}</div><b>${esc(nom)}</b><label class="up">${f?'Cambiar':'Tomar o subir'}<input type="file" accept="image/*" data-foto="${key}"></label>${f?`<button type="button" class="lnk" data-act="delFoto" data-slot="${key}">Quitar</button>`:''}</div>`;
  $('#fotos').innerHTML=SLOTS.map(([k,n])=>slot(k,n,ot.fotos[k])).join('')+ot.extras.map((f,i)=>slot('x:'+i,'Adicional '+(i+1),f)).join('');hidratar($('#fotos'))}
 function pintarRubros(){$('#rubros').innerHTML=RUBROS.map(r=>`<label><input type="checkbox" value="${esc(r)}"${ot.rubros.includes(r)?' checked':''}>${esc(r)}</label>`).join('')}
-function pintarOT(){$$('#otForm [data-k]').forEach(e=>{e.value=getP(ot,e.dataset.k)??''});$('#otTitulo').textContent=ot.numero?`Orden de trabajo N.º ${ot.numero}`:'Nueva orden de trabajo';pintarRubros();pintarFotos();Object.keys(TB).forEach(tabla);pintarPrevias()}
+function pintarOT(){pintarPagos();$$('#otForm [data-k]').forEach(e=>{e.value=getP(ot,e.dataset.k)??''});$('#otTitulo').textContent=ot.numero?`Orden de trabajo N.º ${ot.numero}`:'Nueva orden de trabajo';pintarRubros();pintarFotos();Object.keys(TB).forEach(tabla);pintarPrevias()}
 function pintarPrevias(){const d=normDom(ot.veh.dominio);const prev=[...C.ordenes.values()].filter(o=>normDom(o.veh?.dominio)===d&&o.id!==ot.id).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));$('#vehHist').textContent=d&&prev.length?prev.length+' órdenes anteriores':'';
  $('#histPrev').innerHTML=d&&prev.length?`<h3 style="font-size:20px;margin:16px 0 6px">Historial de este vehículo</h3><div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Orden</th><th>Kilometraje</th><th>Trabajo</th><th></th></tr></thead><tbody>${prev.map(o=>`<tr><td>${esc(fechaTxt(o.fecha))}</td><td>${esc(o.numero)}</td><td>${o.km?esc(fmtKm(num(o.km)))+' km':''}</td><td>${esc((o.diagMec||o.sintomas||'').slice(0,90))}</td><td><button type="button" class="lnk" data-abrir="${esc(o.id)}">Abrir</button></td></tr>`).join('')}</tbody></table></div>`:''}
 
 const form=$('#otForm');
 form.addEventListener('submit',e=>e.preventDefault());
 form.addEventListener('input',e=>{const t=e.target;if(t.dataset.k){setP(ot,t.dataset.k,t.value);if(t.dataset.k==='valorHora')calc()}else if(t.dataset.row){const r=ot[t.dataset.row][+t.dataset.i];r[t.dataset.f]=t.value;if(t.dataset.f==='desc'&&r.stockId&&C.stock.get(r.stockId)?.descripcion!==t.value)r.stockId='';calc();
+ if(t.dataset.servsug){sugerirEn(t,[...C.servicios.values()].map(v=>({t:v.nombre,d:(v.categoria?v.categoria+' · ':'')+cant(num(v.horas))+' horas',id:v.id})),(inp,sv)=>{const it=C.servicios.get(sv.id);if(!it)return;const r=ot.mo[+inp.dataset.i];r.desc=it.nombre;r.horas=String(it.horas||'');tabla('mo');snap()})}
  if(t.dataset.stocksug){const cat=t.dataset.row==='repuestos'?'Repuesto':'Insumo';sugerirEn(t,[...C.stock.values()].sort((a,b)=>(a.categoria===cat?0:1)-(b.categoria===cat?0:1)).flatMap(s=>[{t:s.descripcion,d:s.codigo+' · hay '+cant(s.cantidad)+' · '+money(s.precio),id:s.id},{t:s.codigo,d:s.descripcion,id:s.id}]),(inp,s)=>{const it=C.stock.get(s.id);if(it)ponerStockEnFila(inp.dataset.row,+inp.dataset.i,it)})}}snap()});
 function ponerStockEnFila(row,i,it){const r=ot[row][i];Object.assign(r,{desc:it.descripcion,cod:it.codigo,precio:String(it.precio||''),stockId:it.id});if(row==='insumos'&&TIPOS_INS.includes(it.tipo))r.tipo=it.tipo;tabla(row);snap()}
 form.addEventListener('change',e=>{const t=e.target;
@@ -512,7 +658,7 @@ async function fotoElegida(inp){const f=inp.files[0];if(!f)return;const s=inp.da
  try{const r=await putFile(await comprimir(f));if(s.startsWith('x:'))ot.extras[+s.slice(2)]=r;else ot.fotos[s]=r;pintarFotos();snap()}catch(err){ph.textContent='No se pudo guardar la foto'}}
 function buscarDominio(){const d=normDom(ot.veh.dominio);const v=C.vehiculos.get(d);if(v){for(const k of['marca','modelo','anio','chasis','motor'])if(!ot.veh[k])ot.veh[k]=v[k]||'';if(v.clienteId&&!ot.cliente.nombre){const c=C.clientes.get(v.clienteId);if(c){ot.clienteId=v.clienteId;Object.assign(ot.cliente,c)}}pintarOT();if(v.km)aviso('Vehículo conocido. Último kilometraje registrado: '+fmtKm(num(v.km))+' km.')}pintarPrevias()}
 
-async function moverStock(itemId,tipo,c,motivo,extra={}){const it=C.stock.get(itemId);if(!it)return;const n={...it};if(tipo==='Entrada')n.cantidad=num(it.cantidad)+c;else if(tipo==='Salida')n.cantidad=num(it.cantidad)-c;else n.cantidad=c;if(extra.costo)n.costo=extra.costo;await put('stock',itemId,n);const id=uid();await put('movs',id,{id,itemId,codigo:it.codigo,descripcion:it.descripcion,fecha:ahora(),tipo,cant:c,motivo,otId:extra.otId||'',saldo:n.cantidad})}
+async function moverStock(itemId,tipo,c,motivo,extra={}){const it=C.stock.get(itemId);if(!it)return;const n={...it};if(tipo==='Entrada')n.cantidad=num(it.cantidad)+c;else if(tipo==='Salida')n.cantidad=num(it.cantidad)-c;else n.cantidad=c;if(extra.costo)n.costo=extra.costo;await put('stock',itemId,n);const id=uid();await put('movs',id,{id,itemId,codigo:it.codigo,descripcion:it.descripcion,fecha:ahora(),tipo,cant:c,motivo,otId:extra.otId||'',saldo:n.cantidad,costoU:num(extra.costo||it.costo)})}
 async function aplicarStockOT(o,quitarTodo){const prev=o.descontado||{},cur={};if(!quitarTodo)for(const r of[...o.repuestos,...o.insumos])if(r.stockId&&C.stock.has(r.stockId))cur[r.stockId]=(cur[r.stockId]||0)+num(r.cant);
  for(const id of new Set([...Object.keys(prev),...Object.keys(cur)])){const d=(cur[id]||0)-(prev[id]||0);if(Math.abs(d)<1e-9||!C.stock.has(id))continue;await moverStock(id,d>0?'Salida':'Entrada',Math.abs(d),(quitarTodo?'Orden eliminada':'Orden')+' N.º '+o.numero+(d<0&&!quitarTodo?' (corrección)':''),{otId:o.id})}
  o.descontado=cur;return Object.entries(cur).filter(([id])=>num(C.stock.get(id)?.cantidad)<0).map(([id])=>C.stock.get(id).descripcion)}
@@ -521,7 +667,8 @@ async function guardar(){
  if(!ot.numero)ot.numero=Math.max(0,...[...C.ordenes.values()].map(o=>+o.numero||0))+1;
  let cid=ot.clienteId;if(!cid){const ex=[...C.clientes.entries()].find(([,c])=>norm(c.nombre)===norm(ot.cliente.nombre));cid=ex?ex[0]:uid();ot.clienteId=cid}
  const d=normDom(ot.veh.dominio);ot.veh.dominio=d;ot.actualizado=Date.now();
- try{const neg=await aplicarStockOT(ot);await put('clientes',cid,{...ot.cliente});await put('vehiculos',d,{...ot.veh,km:ot.km||C.vehiculos.get(d)?.km||'',clienteId:cid});await put('ordenes',ot.id,structuredClone(ot));pintarOT();aviso(`Orden N.º ${ot.numero} guardada.`+(neg.length?' Atención: quedó stock negativo en '+neg.join(', ')+'.':''))}
+ const ref=ot.cliente.referido?[...C.clientes.entries()].find(([,c])=>norm(c.nombre)===norm(ot.cliente.referido)):null;
+ try{const neg=await aplicarStockOT(ot);await put('clientes',cid,{...ot.cliente,referidoPor:ref&&ref[0]!==cid?ref[0]:''});if(ot.turnoId&&C.turnos.has(ot.turnoId)){const tt=C.turnos.get(ot.turnoId);const ne=ot.estado==='Entregada'?'Completado':'En taller';if(tt.estado!==ne)await put('turnos',tt.id,{...tt,estado:ne})}await put('vehiculos',d,{...ot.veh,km:ot.km||C.vehiculos.get(d)?.km||'',clienteId:cid});await put('ordenes',ot.id,structuredClone(ot));pintarOT();aviso(`Orden N.º ${ot.numero} guardada.`+(neg.length?' Atención: quedó stock negativo en '+neg.join(', ')+'.':''))}
  catch(e){aviso('No se pudo guardar: '+(e.message||e)+'.')}}
 function abrirOT(id){const o=C.ordenes.get(id);if(!o)return;ot=Object.assign(blankOT(),structuredClone(o));pintarOT();ir('ot');scrollTo(0,0);snap()}
 $('#bGuardar').addEventListener('click',guardar);
@@ -625,10 +772,10 @@ $('#bEnv').addEventListener('click',()=>{const c=cfg();abrirModal(`<h2>Enviar al
 
 /* ---------- historial y vehículos ---------- */
 function pintarHist(){const f=compilar($('#hBus').value);const os_=[...C.ordenes.values()].filter(o=>f([texCod(o.numero),o.numero,o.veh?.dominio,o.cliente?.nombre,o.veh?.marca,o.veh?.modelo,o.estado,o.sintomas,o.diagMec,...(o.repuestos||[]).map(r=>r.desc+' '+r.cod),...(o.insumos||[]).map(r=>r.desc),...(o.mo||[]).map(r=>r.desc),...(o.scanner||[]).map(r=>r.cod)].join(' '))).sort((a,b)=>(+b.numero||0)-(+a.numero||0));
- $('#tHist').innerHTML=os_.length?`<thead><tr><th>Orden</th><th>Fecha</th><th>Dominio</th><th>Vehículo</th><th>Cliente</th><th>Estado</th><th>Total</th><th></th></tr></thead><tbody>${os_.slice(0,300).map(o=>`<tr><td>${esc(o.numero)}</td><td>${esc(fechaTxt(o.fecha))}</td><td><b>${esc(o.veh?.dominio)}</b></td><td>${esc((o.veh?.marca||'')+' '+(o.veh?.modelo||''))}</td><td>${esc(o.cliente?.nombre)}</td><td>${esc(o.estado)}${o.factura?' · facturada':''}</td><td class="n">${money(totalOT(o).total)}</td><td><button type="button" class="lnk" data-abrir="${esc(o.id)}">Abrir</button> <button type="button" class="lnk" data-borrar="${esc(o.id)}">Eliminar</button></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="note">${C.ordenes.size?'No hay órdenes que coincidan con la búsqueda.':'Todavía no hay órdenes guardadas.'}</td></tr></tbody>`}
+ $('#tHist').innerHTML=os_.length?`<thead><tr><th>Orden</th><th>Fecha</th><th>Dominio</th><th>Vehículo</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Pago</th><th></th></tr></thead><tbody>${os_.slice(0,300).map(o=>`<tr><td>${esc(o.numero)}</td><td>${esc(fechaTxt(o.fecha))}</td><td><b>${esc(o.veh?.dominio)}</b></td><td>${esc((o.veh?.marca||'')+' '+(o.veh?.modelo||''))}</td><td>${esc(o.cliente?.nombre)}</td><td>${esc(o.estado)}${o.factura?' · facturada':''}</td><td class="n">${money(totalOT(o).total)}</td><td>${esc(estadoPago(o))}</td><td><button type="button" class="lnk" data-abrir="${esc(o.id)}">Abrir</button> <button type="button" class="lnk" data-borrar="${esc(o.id)}">Eliminar</button></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="note">${C.ordenes.size?'No hay órdenes que coincidan con la búsqueda.':'Todavía no hay órdenes guardadas.'}</td></tr></tbody>`}
 $('#tHist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.abrir)abrirOT(b.dataset.abrir);if(b.dataset.borrar){b.outerHTML=`<span>¿Eliminar? Si usó stock, vuelve al stock. <button type="button" class="lnk" data-si="${esc(b.dataset.borrar)}">Sí</button> <button type="button" class="lnk" data-no>No</button></span>`;return}if(b.dataset.si){const o=C.ordenes.get(b.dataset.si);if(o){await aplicarStockOT(structuredClone(o),true);await del('ordenes',o.id);toast('Orden eliminada')}}if('no' in b.dataset)pintarHist()});
-function pintarVeh(){const f=compilar($('#vBus').value);const vs=[...C.vehiculos.values()].filter(v=>{const c=C.clientes.get(v.clienteId)||{};return f([v.dominio,v.marca,v.modelo,v.anio,v.chasis,v.motor,c.nombre,c.tel,c.wa,c.email].join(' '))}).sort((a,b)=>a.dominio.localeCompare(b.dominio));
- $('#tVeh').innerHTML=vs.length?`<thead><tr><th>Dominio</th><th>Vehículo</th><th>Chasis y motor</th><th>Último kilometraje</th><th>Cliente</th><th>Contacto</th><th>Órdenes</th><th></th></tr></thead><tbody>${vs.map(v=>{const c=C.clientes.get(v.clienteId)||{};const n=[...C.ordenes.values()].filter(o=>normDom(o.veh?.dominio)===v.dominio).length;return `<tr><td><b>${esc(v.dominio)}</b></td><td>${esc(v.marca+' '+v.modelo+(v.anio?' ('+v.anio+')':''))}</td><td>${esc([v.chasis,v.motor].filter(Boolean).join(' · '))}</td><td>${v.km?esc(fmtKm(num(v.km)))+' km':''}</td><td>${esc(c.nombre)}</td><td>${esc([c.wa||c.tel,c.email].filter(Boolean).join(' · '))}</td><td>${n}</td><td><button type="button" class="lnk" data-nueva="${esc(v.dominio)}">Nueva orden</button> <button type="button" class="lnk" data-qrv="${esc(v.dominio)}">Etiqueta QR</button></td></tr>`}).join('')}</tbody>`:`<tbody><tr><td class="note">${C.vehiculos.size?'No hay vehículos que coincidan.':'Los vehículos aparecen acá al guardar su primera orden.'}</td></tr></tbody>`}
+function pintarVeh(){const cls=[...C.clientes.keys()];const gasto=id=>[...C.ordenes.values()].filter(o=>o.clienteId===id).reduce((t,o)=>t+totalOT(o).total,0);const conV=new Set([...C.vehiculos.values()].map(v=>v.clienteId));const gt=cls.reduce((t,id)=>t+gasto(id),0);$('#vKpis').innerHTML=`<div><span>Clientes</span><b>${cls.length}</b></div><div><span>Con vehículo</span><b>${cls.filter(id=>conV.has(id)).length}</b></div><div><span>Gasto promedio por cliente</span><b>${money(cls.length?gt/cls.length:0)}</b></div><div class="big"><span>Gasto total de los clientes</span><b>${money(gt)}</b></div>`;const f=compilar($('#vBus').value);const vs=[...C.vehiculos.values()].filter(v=>{const c=C.clientes.get(v.clienteId)||{};return f([v.dominio,v.marca,v.modelo,v.anio,v.chasis,v.motor,c.nombre,c.tel,c.wa,c.email].join(' '))}).sort((a,b)=>a.dominio.localeCompare(b.dominio));
+ $('#tVeh').innerHTML=vs.length?`<thead><tr><th>Dominio</th><th>Vehículo</th><th>Chasis y motor</th><th>Último kilometraje</th><th>Cliente</th><th>Contacto</th><th>Órdenes</th><th>Gasto del cliente</th><th></th></tr></thead><tbody>${vs.map(v=>{const c=C.clientes.get(v.clienteId)||{};const n=[...C.ordenes.values()].filter(o=>normDom(o.veh?.dominio)===v.dominio).length;return `<tr><td><b>${esc(v.dominio)}</b></td><td>${esc(v.marca+' '+v.modelo+(v.anio?' ('+v.anio+')':''))}</td><td>${esc([v.chasis,v.motor].filter(Boolean).join(' · '))}</td><td>${v.km?esc(fmtKm(num(v.km)))+' km':''}</td><td>${esc(c.nombre)}</td><td>${esc([c.wa||c.tel,c.email].filter(Boolean).join(' · '))}</td><td>${n}</td><td class="n">${money(gasto(v.clienteId))}</td><td><button type="button" class="lnk" data-nueva="${esc(v.dominio)}">Nueva orden</button> <button type="button" class="lnk" data-qrv="${esc(v.dominio)}">Etiqueta QR</button></td></tr>`}).join('')}</tbody>`:`<tbody><tr><td class="note">${C.vehiculos.size?'No hay vehículos que coincidan.':'Los vehículos aparecen acá al guardar su primera orden.'}</td></tr></tbody>`}
 $('#tVeh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.nueva)nuevaParaDominio(b.dataset.nueva);if(b.dataset.qrv)etiquetaAuto(b.dataset.qrv)});
 function nuevaParaDominio(d){ot=blankOT();ot.veh.dominio=d;buscarDominio();pintarOT();ir('ot');scrollTo(0,0);snap()}
 
@@ -700,13 +847,25 @@ async function urlFicha(dom){const c=cfg();const os_=[...C.ordenes.values()].fil
  const p=[];if(ult)for(const ch of ult.checks||[])if(['Reemplazar','El cliente no autorizó','Pendiente'].includes(ch.estado)&&p.length<2)p.push([ch.item.length>50?ch.item.slice(0,47)+'...':ch.item,0]);
  if(kmAct){const KWP=['aceite','filtro de aire','filtro de combustible','habitaculo','bujia','distribucion','bomba de agua','accesorios','liquido de frenos','refrigerante','pastilla','disco|campana','bieleta|buje|rotula|extremo','amortiguador','aceite de caja','alineacion','soporte','sonda|sensor','mariposa|inyector','bateria|borne|bulbo','bulon|perno'];const hecho=ult?norm([...(ult.mo||[]).map(r=>r.desc),...(ult.repuestos||[]).map(r=>r.desc),...(ult.insumos||[]).map(r=>r.desc),...(ult.checks||[]).filter(c=>/Reemplazado|buen estado/.test(c.estado)).map(c=>c.item)].join(' ')):'';
  const pl=PLAN.map(([it,I],i)=>[it.replace(/\s*\(.*\)/,'').replace(/:.*/,''),new RegExp(KWP[i]).test(hecho)?kmAct+I:Math.ceil((kmAct+1)/I)*I]).sort((a,b)=>a[1]-b[1]);for(const x of pl){if(p.length>=5)break;if(!p.some(y=>y[0]===x[0]))p.push(x)}}
- const d={d:dom,m:[v.marca,v.modelo,v.anio].filter(Boolean).join(' '),k:kmAct||0,f:hoy().replace(/-/g,'').slice(2),s,p,t:{w:c.wa,e:c.email}};
+ const ev=estadoVeh(v.dominio?v:{...v,dominio:dom});const fi=ult?.clienteId?fid(ult.clienteId):null;
+ const d={d:dom,m:[v.marca,v.modelo,v.anio].filter(Boolean).join(' '),k:kmAct||0,f:hoy().replace(/-/g,'').slice(2),s,p,t:{w:c.wa,e:c.email},n:ev.ult?[ev.fProx.replace(/-/g,'').slice(2),ev.kmProx||0]:null,pt:fi&&(fi.pts||fi.visitas)?[fi.pts,fi.sellos,fi.N,c.fNombre||'Puntos Argentos']:null};
  const js=JSON.stringify(d);let h;try{const st=new Blob([js]).stream().pipeThrough(new CompressionStream('deflate-raw'));const b=new Uint8Array(await new Response(st).arrayBuffer());let bin='';b.forEach(x=>bin+=String.fromCharCode(x));h='z'+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){h='j'+encodeURIComponent(js)}
  return FICHA+h}
 async function etiquetaAuto(dom){dom=normDom(dom);if(!dom){toast('Falta el dominio');return}if(![...C.ordenes.values()].some(o=>normDom(o.veh?.dominio)===dom)){toast('Guardá primero una orden de este vehículo');return}
- const u=await urlFicha(dom);
- abrirModal(`<h2>Etiqueta QR del auto ${esc(dom)}</h2><div style="background:#fff;padding:10px;display:inline-block;border-radius:8px">${svgQR(u,55)}</div><p class="note">Al escanearlo con la cámara, el cliente ve el historial y los próximos controles con el membrete del taller. El historial va guardado dentro del código, así que después de cada service imprimí una etiqueta nueva y reemplazá la anterior.</p><div class="acts"><button type="button" class="pri" id="q-imp">Imprimir etiqueta</button><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Ver la página del cliente</a></div>`);
- $('#q-imp').addEventListener('click',()=>{cerrarModal();imprimirEtiquetas([{titulo:'Taller Argentos',sub:dom+' · Escaneá para ver el historial y el próximo service',qr:u}],'qr')})}
+ const u=await urlFicha(dom);const v=C.vehiculos.get(dom)||{};const ev=estadoVeh({...v,dominio:dom});
+ abrirModal(`<h2>Etiqueta QR del auto ${esc(dom)}</h2><div class="grid"><label>Formato<select id="q-fmt"><option value="parabrisas">Tarjeta para el parabrisas (9 × 5,5 centímetros)</option><option value="etiqueta">Etiqueta de la impresora de etiquetas</option><option value="r58">Rollo térmico de 58 milímetros</option><option value="r80">Rollo térmico de 80 milímetros</option><option value="qr">Solo el código QR</option></select></label><label id="q-tl" class="hide">Tamaño del QR (centímetros)<input id="q-tam" type="number" min="2" max="7" step="0.5" value="4"></label></div><div id="q-prev" style="margin:14px 0;overflow:auto"></div><p class="note">Al escanearlo con la cámara, el cliente ve el historial, el próximo service y sus puntos, con el membrete del taller. El historial va dentro del código: después de cada service imprimí una etiqueta nueva y reemplazá la anterior.</p><div class="acts"><button type="button" class="pri" id="q-imp">Imprimir</button><button type="button" id="q-png">Descargar imagen</button><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Ver la página del cliente</a></div>`);
+ const prox=ev.ult?cuandoTxt(ev).replace(', lo que llegue primero',''):'';
+ const html=fmt=>{const tam=Math.min(7,Math.max(2,num($('#q-tam').value)||4))*10;const lg=`<img src="${esc(logoSrc())}" alt="">`;
+  if(fmt==='parabrisas')return{w:90,h:55,h_:`<div class="tj"><div class="tjh">${lg}<b>TALLER ARGENTOS</b></div><div class="tjb">${svgQR(u,36)}<div><div class="tjd">${esc(dom)}</div><div>${esc([v.marca,v.modelo].filter(Boolean).join(' '))}</div>${prox?`<div class="tjp">Próximo service: ${esc(prox)}</div>`:''}<div class="tjs">Escaneá para ver tu historial</div></div></div><div class="tjf">Burela 87, San Salvador de Jujuy${cfg().wa?' · WhatsApp '+esc(cfg().wa):''}</div></div>`};
+  if(fmt==='r58'||fmt==='r80'){const W=fmt==='r58'?58:80;return{w:W,h:null,h_:`<div class="tr" style="width:${W}mm">${lg}<b>TALLER ARGENTOS</b>${svgQR(u,W-14)}<div class="tjd">${esc(dom)}</div>${prox?`<div>Próximo service: ${esc(prox)}</div>`:''}<div class="tjs">Escaneá para ver tu historial</div></div>`}}
+  if(fmt==='qr')return{w:tam/1+0,h:tam,h_:svgQR(u,tam)};
+  return null};
+ const prev=()=>{const f=$('#q-fmt').value;$('#q-tl').classList.toggle('hide',f!=='qr');const x=html(f);$('#q-prev').innerHTML=x?x.h_:'<p class="note">Se imprime con el tamaño configurado en Datos del taller.</p>';hidratarLogo($('#q-prev'))};
+ $('#q-fmt').addEventListener('change',prev);$('#q-tam').addEventListener('input',prev);prev();
+ $('#q-imp').addEventListener('click',()=>{const f=$('#q-fmt').value;cerrarModal();if(f==='etiqueta'){imprimirEtiquetas([{titulo:'Taller Argentos',sub:dom+' · Escaneá para ver el historial y el próximo service',qr:u}],'qr');return}const x=html(f);$('#printArea').innerHTML=`<style>@page{size:${x.w}mm ${x.h?x.h+'mm':'auto'};margin:0}</style>`+x.h_;hidratarLogo($('#printArea'));setTimeout(()=>{try{print()}catch(e){toast('Este equipo no permite imprimir desde acá')}},250)});
+ $('#q-png').addEventListener('click',()=>{const q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount(),px=8,m=4*px,W=n*px+2*m;const cv=document.createElement('canvas');cv.width=W;cv.height=W+70;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#000';for(let r=0;r<n;r++)for(let c2=0;c2<n;c2++)if(q.isDark(r,c2))g.fillRect(m+c2*px,m+r*px,px,px);g.font='bold 34px Arial';g.textAlign='center';g.fillText(dom+' · Taller Argentos',W/2,W+44);cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='QR '+dom+'.png';document.body.append(a);a.click();a.remove()},'image/png')})}
+const logoSrc=()=>{const l=cfg().logo;return l?.id&&urls.get(l.id)||'logo.jpg'};
+function hidratarLogo(root){root.querySelectorAll('img').forEach(i=>{if(!i.getAttribute('src'))i.src=logoSrc()})}
 $('#bQrAuto').addEventListener('click',()=>etiquetaAuto(ot.veh.dominio));
 
 /* ---------- escaneo: lector y cámara ---------- */
@@ -775,15 +934,159 @@ $('#k-imp').addEventListener('change',async e=>{const f=e.target.files[0];e.targ
  $('#k-si').addEventListener('click',async()=>{res.textContent='Recuperando…';for(const[id,du]of Object.entries(j.files||{})){const b=await(await fetch(du)).blob();await putFile(b,id)}for(const s of STORES)for(const[id,v]of j.data[s]||[])await put(s,id,v);res.textContent='Copia recuperada.';pintarOT();usoEspacio()})}catch(err){res.textContent='No se pudo leer la copia: '+(err.message||err)}});
 async function usoEspacio(){try{const e=await navigator.storage?.estimate?.();const p=await navigator.storage?.persisted?.();const u=cfg().ultimaCopia;$('#k-uso').textContent=(e?`Espacio usado: ${(e.usage/1048576).toFixed(1)} MB de ${(e.quota/1073741824).toFixed(1)} GB disponibles. `:'')+(p?'El equipo protege estos datos para que no se borren solos. ':'')+(u?'Última copia: '+fechaTxt(u)+'.':'Todavía no hiciste ninguna copia.')}catch(err){}}
 
+/* ---------- fechas ---------- */
+const DIA=864e5;
+const fechaD=f=>{if(!f)return null;const[y,m,d]=String(f).slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const hoyD=()=>fechaD(hoy());
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const sumarMeses=(d,n)=>{const x=new Date(d);x.setMonth(x.getMonth()+n);return x};
+const nomMes=m=>{const[y,mm]=m.split('-');return['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+mm-1]+' de '+y};
+const ordenesDe=dom=>[...C.ordenes.values()].filter(o=>normDom(o.veh?.dominio)===dom).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||(+a.numero||0)-(+b.numero||0));
+const waNum=t=>{let d=String(t||'').replace(/\D/g,'');if(d.startsWith('0'))d=d.slice(1);if(d&&!d.startsWith('54'))d='549'+d;return d};
+
+/* ---------- cobros de la orden ---------- */
+const pagado=o=>(o.pagos||[]).reduce((t,p)=>t+num(p.monto),0);
+function estadoPago(o){const t=totalOT(o).total,p=pagado(o);if(!t&&!p)return'Sin importe';if(p<=0)return'Pendiente';if(p+0.5<t)return'Parcial: debe '+money(t-p);return'Pagada'}
+function pintarPagos(){ot.pagos=ot.pagos||[];$('#tPagos').innerHTML=ot.pagos.length?`<thead><tr><th>Fecha</th><th>Medio de pago</th><th>Monto</th><th></th></tr></thead><tbody>${ot.pagos.map((p,i)=>`<tr><td>${esc(fechaTxt(p.fecha))}</td><td>${esc(p.medio)}</td><td class="n">${money(p.monto)}</td><td><button type="button" class="lnk" data-delpago="${i}">Quitar</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="note">Todavía no hay cobros.</td></tr></tbody>';if(!$('#pFecha').value)$('#pFecha').value=hoy();pintarSaldo()}
+function pintarSaldo(){const t=totalOT(ot).total,p=pagado(ot);$('#pSaldo').textContent=`Cobrado ${money(p)} · Saldo ${money(Math.max(0,t-p))}`;if(document.activeElement!==$('#pMonto')&&!$('#pMonto').value&&t-p>0)$('#pMonto').placeholder=String(Math.round((t-p)*100)/100).replace('.',',')}
+$('#pAdd').addEventListener('click',()=>{const t=totalOT(ot).total,p=pagado(ot);const m=num($('#pMonto').value)||Math.max(0,Math.round((t-p)*100)/100);if(!m){toast('Falta el monto');return}ot.pagos.push({fecha:$('#pFecha').value||hoy(),medio:$('#pMedio').value,monto:m});$('#pMonto').value='';pintarPagos();snap();toast('Cobro agregado. Tocá "Guardar orden".')});
+$('#tPagos').addEventListener('click',e=>{const b=e.target.closest('[data-delpago]');if(!b)return;ot.pagos.splice(+b.dataset.delpago,1);pintarPagos();snap()});
+
+/* ---------- recordatorios ---------- */
+let aFiltro=new Set(['vencido','proximo']);
+function estadoVeh(v){const c=cfg();const os_=ordenesDe(v.dominio);const ult=os_.at(-1);if(!ult||!ult.fecha)return{st:'sin',v};
+ const intKm=num(v.intKm)||num(c.intKm)||10000,intM=num(v.intMeses)||num(c.intMeses)||6,ant=num(c.anticipa)||15;
+ const conKm=os_.filter(o=>num(o.km)&&o.fecha);let rate=num(c.kmDia)||30;
+ if(conKm.length>=2){const a=conKm[0],b=conKm.at(-1);const dd=(fechaD(b.fecha)-fechaD(a.fecha))/DIA,dk=num(b.km)-num(a.km);if(dd>=20&&dk>0)rate=dk/dd}
+ const kmU=num(ult.km),fU=fechaD(ult.fecha),dias=Math.max(0,Math.round((hoyD()-fU)/DIA));
+ const kmEst=kmU?Math.round(kmU+rate*dias):0,kmProx=kmU?kmU+intKm:0,fProx=sumarMeses(fU,intM);
+ const diasFecha=Math.round((fProx-hoyD())/DIA),diasKm=kmU?Math.round((kmProx-kmEst)/rate):Infinity,falta=Math.min(diasFecha,diasKm);
+ const st=falta<=0?'vencido':falta<=ant?'proximo':'aldia';
+ const rec=!!(v.recordado&&v.recordado>=ult.fecha),recReciente=!!(v.recordado&&(hoyD()-fechaD(v.recordado))/DIA<(num(c.minDias)||7));
+ return{st,v,ult,kmU,kmEst,kmProx,fProx:isoD(fProx),falta,porKm:diasKm<diasFecha,rate,rec,recReciente}}
+const cuandoTxt=e=>e.kmProx?`a los ${fmtKm(e.kmProx)} kilómetros o el ${fechaTxt(e.fProx)}, lo que llegue primero`:`el ${fechaTxt(e.fProx)}`;
+const faltaTxt=e=>e.st==='sin'?'Sin service registrado':e.falta<=0?`Vencido hace ${-e.falta} días`:`Faltan ${e.falta} días`;
+const ESTN={vencido:'Vencido',proximo:'Próximo',aldia:'Al día',sin:'Sin configurar'};
+function textoAviso(e){const c=cfg(),cl=C.clientes.get(e.v.clienteId)||{};return(c.texto||'').replace(/\{cliente\}/g,(cl.nombre||'').split(' ')[0]).replace(/\{vehiculo\}/g,[e.v.marca,e.v.modelo].filter(Boolean).join(' ')||'vehículo').replace(/\{dominio\}/g,e.v.dominio).replace(/\{cuando\}/g,cuandoTxt(e))}
+function todosEstados(){return[...C.vehiculos.values()].map(estadoVeh)}
+function pintarAlertas(){const es=todosEstados();const cnt={vencido:0,proximo:0,aldia:0,sin:0,rec:0};es.forEach(e=>{cnt[e.st]++;if(e.rec)cnt.rec++});
+ const nAl=es.filter(e=>(e.st==='vencido'||e.st==='proximo')&&!e.rec).length;$$('[data-badge="alertas"]').forEach(b=>{b.textContent=nAl;b.classList.toggle('hide',!nAl)});
+ const F=[['vencido','Vencidos'],['proximo','Próximos'],['aldia','Al día'],['sin','Sin configurar'],['rec','Ya avisados']];
+ $('#aFiltros').innerHTML=F.map(([k,n])=>`<label><input type="checkbox" data-af="${k}"${aFiltro.has(k)?' checked':''}>${n} (${cnt[k]})</label>`).join('');
+ const f=compilar($('#aBus').value);const ls=es.filter(e=>{const cl=C.clientes.get(e.v.clienteId)||{};if(!f([e.v.dominio,e.v.marca,e.v.modelo,cl.nombre].join(' ')))return false;if(aFiltro.has('rec')&&e.rec)return true;return aFiltro.has(e.st)&&(!e.rec||aFiltro.has('rec'))}).sort((a,b)=>(a.falta??1e9)-(b.falta??1e9));
+ $('#tAlertas').innerHTML=ls.length?`<thead><tr><th>Dominio</th><th>Vehículo</th><th>Cliente</th><th>Último service</th><th>Próximo service</th><th>Estado</th><th></th></tr></thead><tbody>${ls.map(e=>{const cl=C.clientes.get(e.v.clienteId)||{};const w=waNum(cl.wa||cl.tel);return `<tr><td><b>${esc(e.v.dominio)}</b></td><td>${esc([e.v.marca,e.v.modelo].filter(Boolean).join(' '))}</td><td>${esc(cl.nombre)}</td><td>${e.ult?esc(fechaTxt(e.ult.fecha))+(e.kmU?' · '+esc(fmtKm(e.kmU))+' km':''):''}</td><td>${e.ult?esc(cuandoTxt(e)):''}${e.kmEst?`<br><small class="note">Hoy andaría por los ${esc(fmtKm(e.kmEst))} km</small>`:''}</td><td><span class="est ${e.st}">${esc(faltaTxt(e))}</span>${e.rec?`<br><small class="note">Avisado el ${esc(fechaTxt(e.v.recordado))}</small>`:''}</td><td>${e.ult?`${w?`<a class="lnk" style="color:var(--ink)" href="${esc('https://wa.me/'+w+'?text='+encodeURIComponent(textoAviso(e)))}" target="_blank" rel="noopener" data-avisado="${esc(e.v.dominio)}">WhatsApp</a> · <a class="lnk" style="color:var(--ink)" href="${esc('sms:+'+w+'?body='+encodeURIComponent(textoAviso(e)))}" data-avisado="${esc(e.v.dominio)}">Mensaje de texto</a> · `:'<small class="note">Sin teléfono</small> · '}<button type="button" class="lnk" data-turnov="${esc(e.v.dominio)}">Dar turno</button> · <button type="button" class="lnk" data-marca="${esc(e.v.dominio)}">${e.rec?'Volver a pendiente':'Marcar como avisado'}</button>${e.recReciente?'<br><small class="note">Ya se avisó hace pocos días</small>':''}`:''}</td></tr>`}).join('')}</tbody>`:`<tbody><tr><td class="note">${C.vehiculos.size?'No hay vehículos con estos filtros.':'Los vehículos aparecen al guardar su primera orden.'}</td></tr></tbody>`}
+$('#aFiltros').addEventListener('change',e=>{const k=e.target.dataset.af;if(!k)return;e.target.checked?aFiltro.add(k):aFiltro.delete(k);pintarAlertas()});
+$('#aBus').addEventListener('input',pintarAlertas);
+$('#tAlertas').addEventListener('click',async e=>{const a=e.target.closest('[data-avisado]');if(a){const v=C.vehiculos.get(a.dataset.avisado);if(v)put('vehiculos',v.dominio,{...v,recordado:hoy()});return}const b=e.target.closest('button');if(!b)return;if(b.dataset.turnov){const v=C.vehiculos.get(b.dataset.turnov),cl=C.clientes.get(v?.clienteId)||{};nuevoTurno({dominio:v.dominio,cliente:cl.nombre,tel:cl.wa||cl.tel,motivo:'Service'})}if(b.dataset.marca){const v=C.vehiculos.get(b.dataset.marca);const e2=estadoVeh(v);await put('vehiculos',v.dominio,{...v,recordado:e2.rec?'':hoy()})}});
+
+/* ---------- turnos ---------- */
+let diaT=hoy();
+const EST_T=['Programado','Pendiente de confirmar','En taller','Completado','Cancelado'];
+function pintarTurnos(){$('#tDia').value=diaT;const ls=[...C.turnos.values()].filter(t=>t.fecha===diaT).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));const n=k=>ls.filter(t=>t.estado===k).length;
+ $('#tKpis').innerHTML=`<div class="big"><span>Turnos del día</span><b>${ls.filter(t=>t.estado!=='Cancelado').length}</b></div><div><span>Programados</span><b>${n('Programado')}</b></div><div><span>Pendientes de confirmar</span><b>${n('Pendiente de confirmar')}</b></div><div><span>En taller</span><b>${n('En taller')}</b></div><div><span>Completados</span><b>${n('Completado')}</b></div>`;
+ $('#tTurnos').innerHTML=ls.length?`<thead><tr><th>Hora</th><th>Dominio</th><th>Cliente</th><th>Motivo</th><th>Estado</th><th>Notas</th><th></th></tr></thead><tbody>${ls.map(t=>`<tr><td><b>${esc(t.hora)}</b></td><td>${esc(t.dominio)}</td><td>${esc(t.cliente)}${t.tel?`<br><small class="note">${esc(t.tel)}</small>`:''}</td><td>${esc(t.motivo)}</td><td><select data-tst="${esc(t.id)}" aria-label="Estado" style="width:auto">${EST_T.map(x=>`<option${x===t.estado?' selected':''}>${x}</option>`).join('')}</select></td><td>${esc(t.notas)}</td><td><button type="button" class="lnk" data-tot="${esc(t.id)}">Recibir el auto</button> · <button type="button" class="lnk" data-ted="${esc(t.id)}">Editar</button>${waNum(t.tel)?` · <a class="lnk" style="color:var(--ink)" target="_blank" rel="noopener" href="${esc('https://wa.me/'+waNum(t.tel)+'?text='+encodeURIComponent('Hola '+(t.cliente||'').split(' ')[0]+', te confirmamos el turno en Taller Argentos el '+fechaTxt(t.fecha)+' a las '+t.hora+' (Burela 87). ¡Te esperamos!'))}">Confirmar por WhatsApp</a>`:''}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="note">No hay turnos este día.</td></tr></tbody>'}
+const moverDia=n=>{const d=fechaD(diaT);d.setDate(d.getDate()+n);diaT=isoD(d);pintarTurnos()};
+$('#tAnt').addEventListener('click',()=>moverDia(-1));$('#tSig').addEventListener('click',()=>moverDia(1));$('#tHoy').addEventListener('click',()=>{diaT=hoy();pintarTurnos()});$('#tDia').addEventListener('change',e=>{if(e.target.value){diaT=e.target.value;pintarTurnos()}});
+$('#tNuevo').addEventListener('click',()=>nuevoTurno({}));
+$('#tTurnos').addEventListener('change',async e=>{const id=e.target.dataset.tst;if(id){const t=C.turnos.get(id);await put('turnos',id,{...t,estado:e.target.value})}});
+$('#tTurnos').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ted)nuevoTurno(C.turnos.get(b.dataset.ted));if(b.dataset.tot){const t=C.turnos.get(b.dataset.tot);await put('turnos',t.id,{...t,estado:'En taller'});ot=blankOT();ot.veh.dominio=normDom(t.dominio);ot.turnoId=t.id;buscarDominio();if(!ot.cliente.nombre){ot.cliente.nombre=t.cliente||'';ot.cliente.wa=t.tel||''}ot.sintomas=t.motivo||'';pintarOT();ir('ot');scrollTo(0,0);snap()}});
+function nuevoTurno(t){t=t||{};const id=t.id||'';abrirModal(`<h2>${id?'Editar turno':'Nuevo turno'}</h2><div class="grid"><label>Fecha<input type="date" id="n-fecha" value="${esc(t.fecha||diaT)}"></label><label>Hora<input type="time" id="n-hora" value="${esc(t.hora||'09:00')}"></label><label>Dominio<input id="n-dom" list="dlDominios" value="${esc(t.dominio||'')}" style="text-transform:uppercase"></label><label>Cliente<input id="n-cli" list="dlClientes" value="${esc(t.cliente||'')}"></label><label>Teléfono o WhatsApp<input id="n-tel" type="tel" value="${esc(t.tel||'')}"></label><label>Motivo<input id="n-mot" value="${esc(t.motivo||'')}" placeholder="Service, ruido en el tren delantero…"></label><label>Estado<select id="n-est">${EST_T.map(x=>`<option${x===(t.estado||'Programado')?' selected':''}>${x}</option>`).join('')}</select></label><label style="grid-column:1/-1">Notas<input id="n-not" value="${esc(t.notas||'')}"></label></div><div class="acts" style="margin-top:10px"><button type="button" class="pri" id="n-ok">Guardar turno</button>${id?'<button type="button" id="n-del">Eliminar</button>':''}</div>`);
+ $('#n-dom').addEventListener('change',e=>{const v=C.vehiculos.get(normDom(e.target.value));if(v){const cl=C.clientes.get(v.clienteId);if(cl&&!$('#n-cli').value){$('#n-cli').value=cl.nombre;$('#n-tel').value=cl.wa||cl.tel||''}}});
+ $('#n-ok').addEventListener('click',async()=>{const g=k=>$(k).value.trim();if(!g('#n-fecha')||!g('#n-hora')){toast('Faltan la fecha y la hora');return}const nid=id||uid();await put('turnos',nid,{id:nid,fecha:g('#n-fecha'),hora:g('#n-hora'),dominio:normDom(g('#n-dom')),cliente:g('#n-cli'),tel:g('#n-tel'),motivo:g('#n-mot'),estado:g('#n-est'),notas:g('#n-not')});diaT=g('#n-fecha');cerrarModal();ir('turnos');toast('Turno guardado')});
+ $('#n-del')?.addEventListener('click',async()=>{await del('turnos',id);cerrarModal()})}
+
+/* ---------- catálogo de servicios ---------- */
+function pintarServ(){const f=compilar($('#cvBus').value),vh=num(cfg().valorHora);const ls=[...C.servicios.values()].filter(v=>f([v.nombre,v.categoria,v.descripcion].join(' '))).sort((a,b)=>(a.categoria+a.nombre).localeCompare(b.categoria+b.nombre));
+ $('#tServ').innerHTML=ls.length?`<thead><tr><th>Servicio</th><th>Categoría</th><th>Descripción</th><th>Tiempo estándar</th><th>Precio</th><th></th></tr></thead><tbody>${ls.map(v=>`<tr><td><b>${esc(v.nombre)}</b></td><td>${esc(v.categoria)}</td><td>${esc(v.descripcion)}</td><td class="n">${esc(cant(num(v.horas)))} horas</td><td class="n">${vh?money(num(v.horas)*vh):'<small class="note">Falta el valor de la hora</small>'}</td><td><button type="button" class="lnk" data-sv="${esc(v.id)}">Editar</button></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="note">${C.servicios.size?'No hay servicios que coincidan.':'Todavía no hay servicios. Cargá los trabajos que más hacen, con su tiempo estándar.'}</td></tr></tbody>`}
+$('#cvBus').addEventListener('input',pintarServ);$('#cvNuevo').addEventListener('click',()=>fichaServ(null));$('#tServ').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(b)fichaServ(b.dataset.sv)});
+function fichaServ(id){const v=id?C.servicios.get(id):{};abrirModal(`<h2>${id?'Editar servicio':'Nuevo servicio'}</h2><div class="grid"><label style="grid-column:1/-1">Nombre<input id="sv-n" value="${esc(v.nombre||'')}"></label><label>Categoría<input id="sv-c" list="dlCatServ" value="${esc(v.categoria||'')}"></label><label>Tiempo estándar (horas)<input id="sv-h" inputmode="decimal" value="${esc(v.horas||'')}"></label><label style="grid-column:1/-1">Descripción<input id="sv-d" value="${esc(v.descripcion||'')}"></label></div><datalist id="dlCatServ">${RUBROS.concat(['Frenos','Lubricación','Diagnóstico','Electricidad']).map(r=>`<option value="${esc(r)}">`).join('')}</datalist><div class="acts" style="margin-top:10px"><button type="button" class="pri" id="sv-ok">Guardar</button>${id?'<button type="button" id="sv-del">Eliminar</button>':''}</div>`);
+ $('#sv-ok').addEventListener('click',async()=>{const n=$('#sv-n').value.trim();if(!n){toast('Falta el nombre');return}const nid=id||uid();await put('servicios',nid,{id:nid,nombre:n,categoria:$('#sv-c').value.trim(),horas:num($('#sv-h').value),descripcion:$('#sv-d').value.trim()});cerrarModal();toast('Servicio guardado')});$('#sv-del')?.addEventListener('click',async()=>{await del('servicios',id);cerrarModal()})}
+
+/* ---------- ingresos y gastos ---------- */
+let mesC=hoy().slice(0,7);
+function movsMes(m){const out=[];for(const o of C.ordenes.values())for(const p of o.pagos||[])if(String(p.fecha).startsWith(m))out.push({fecha:p.fecha,tipo:'Ingreso',cat:'Cobro de órdenes',concepto:'Orden número '+o.numero+' · '+(o.veh?.dominio||'')+' · '+p.medio,monto:num(p.monto)});
+ for(const g of C.gastos.values())if(String(g.fecha).startsWith(m))out.push({...g,manual:1});
+ for(const mv of C.movs.values())if(mv.tipo==='Entrada'&&String(mv.fecha).startsWith(m)&&!/^(Orden|Stock inicial)/.test(mv.motivo||'')){const c=num(mv.costoU??C.stock.get(mv.itemId)?.costo);if(c)out.push({fecha:mv.fecha,tipo:'Gasto',cat:'Compra de stock',concepto:mv.descripcion+' · '+cant(mv.cant)+' unidades',monto:c*num(mv.cant)})}
+ return out.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))}
+function pintarCaja(){$('#cjMes').value=mesC;const ms=movsMes(mesC),c=cfg();const ing=ms.filter(x=>x.tipo==='Ingreso').reduce((t,x)=>t+x.monto,0),gas=ms.filter(x=>x.tipo==='Gasto').reduce((t,x)=>t+x.monto,0);const imp=ing*num(c.imp)/100;
+ const deuda=[...C.ordenes.values()].reduce((t,o)=>t+Math.max(0,totalOT(o).total-pagado(o)),0);
+ $('#cjKpis').innerHTML=`<div><span>Ingresos de ${esc(nomMes(mesC))}</span><b>${money(ing)}</b></div><div><span>Gastos</span><b>${money(gas)}</b></div><div><span>Utilidad neta</span><b>${money(ing-gas)}</b></div><div><span>Impuesto estimado (${esc(c.imp||0)} %)</span><b>${money(imp)}</b></div><div class="big"><span>Queda después de impuestos</span><b>${money(ing-gas-imp)}</b></div><div><span>Falta cobrar de todas las órdenes</span><b>${money(deuda)}</b></div>`;
+ $('#tCaja').innerHTML=ms.length?`<thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Concepto</th><th>Monto</th><th></th></tr></thead><tbody>${ms.map(x=>`<tr><td>${esc(fechaTxt(x.fecha))}</td><td>${esc(x.tipo)}</td><td>${esc(x.cat)}</td><td>${esc(x.concepto)}</td><td class="n">${x.tipo==='Gasto'?'− ':''}${money(x.monto)}</td><td>${x.manual?`<button type="button" class="lnk" data-gdel="${esc(x.id)}">Eliminar</button>`:''}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="note">No hay movimientos este mes.</td></tr></tbody>'}
+$('#cjMes').addEventListener('change',e=>{if(e.target.value){mesC=e.target.value;pintarCaja()}});
+function nuevoMov(tipo,pre={}){abrirModal(`<h2>${tipo==='Gasto'?'Nuevo gasto':'Otro ingreso'}</h2><div class="grid"><label>Fecha<input type="date" id="g-f" value="${hoy()}"></label><label>Categoría<input id="g-c" list="dlCatGasto" value="${esc(pre.cat||'')}"></label><label style="grid-column:1/-1">Concepto<input id="g-n" value="${esc(pre.concepto||'')}"></label><label>Monto<input id="g-m" inputmode="decimal" value="${esc(pre.monto||'')}"></label></div><div class="acts" style="margin-top:10px"><button type="button" class="pri" id="g-ok">Guardar</button></div>`);
+ $('#g-ok').addEventListener('click',async()=>{const m=num($('#g-m').value);if(!m){toast('Falta el monto');return}const id=uid();await put('gastos',id,{id,fecha:$('#g-f').value||hoy(),tipo,cat:$('#g-c').value.trim()||'Otros',concepto:$('#g-n').value.trim(),monto:m,empleadoId:pre.empleadoId||''});cerrarModal();toast('Guardado')})}
+$('#cjGasto').addEventListener('click',()=>nuevoMov('Gasto'));$('#cjIngreso').addEventListener('click',()=>nuevoMov('Ingreso'));
+$('#tCaja').addEventListener('click',e=>{const b=e.target.closest('[data-gdel]');if(!b)return;b.outerHTML=`<span>¿Seguro? <button type="button" class="lnk" data-gsi="${esc(b.dataset.gdel)}">Sí</button></span>`;$('#tCaja [data-gsi]').addEventListener('click',ev=>del('gastos',ev.target.dataset.gsi))});
+
+/* ---------- empleados ---------- */
+let mesE=hoy().slice(0,7);
+const FACT={Mensual:1,Quincenal:2,Semanal:4.33};
+function pintarEmp(){$('#emMes').value=mesE;const es=[...C.empleados.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre));const pag=id=>[...C.gastos.values()].filter(g=>g.empleadoId===id&&String(g.fecha).startsWith(mesE)).reduce((t,g)=>t+num(g.monto),0);
+ let tc=0,tp=0;const filas=es.map(x=>{const corr=x.activo===false?0:num(x.pagoBase)*(FACT[x.periodo]||1);const p=pag(x.id);tc+=corr;tp+=p;return `<tr><td><b>${esc(x.nombre)}</b>${x.activo===false?' <small class="note">(dado de baja)</small>':''}</td><td>${esc(x.puesto)}</td><td>${esc(x.tel)}</td><td class="n">${money(x.pagoBase)} ${esc((x.periodo||'Mensual').toLowerCase())}</td><td class="n">${money(corr)}</td><td class="n">${money(p)}</td><td class="n"><b>${money(Math.max(0,corr-p))}</b></td><td><button type="button" class="lnk" data-epag="${esc(x.id)}">Registrar pago</button> · <button type="button" class="lnk" data-eed="${esc(x.id)}">Editar</button></td></tr>`});
+ $('#emKpis').innerHTML=`<div><span>Empleados activos</span><b>${es.filter(x=>x.activo!==false).length}</b></div><div><span>Corresponde pagar en ${esc(nomMes(mesE))}</span><b>${money(tc)}</b></div><div><span>Pagado</span><b>${money(tp)}</b></div><div class="big"><span>Pendiente</span><b>${money(Math.max(0,tc-tp))}</b></div>`;
+ $('#tEmp').innerHTML=es.length?`<thead><tr><th>Nombre</th><th>Puesto</th><th>Teléfono</th><th>Pago base</th><th>Corresponde en el mes</th><th>Pagado en el mes</th><th>Pendiente</th><th></th></tr></thead><tbody>${filas.join('')}</tbody>`:'<tbody><tr><td class="note">Todavía no hay empleados cargados.</td></tr></tbody>'}
+$('#emMes').addEventListener('change',e=>{if(e.target.value){mesE=e.target.value;pintarEmp()}});
+$('#emNuevo').addEventListener('click',()=>fichaEmp(null));
+$('#tEmp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.eed)fichaEmp(b.dataset.eed);if(b.dataset.epag){const x=C.empleados.get(b.dataset.epag);nuevoMov('Gasto',{cat:'Sueldos',concepto:'Pago a '+x.nombre+' · '+nomMes(mesE),monto:'',empleadoId:x.id})}});
+function fichaEmp(id){const x=id?C.empleados.get(id):{periodo:'Mensual',activo:true};abrirModal(`<h2>${id?'Editar empleado':'Nuevo empleado'}</h2><div class="grid"><label>Nombre y apellido<input id="e-n" value="${esc(x.nombre||'')}"></label><label>Puesto<input id="e-p" value="${esc(x.puesto||'')}" placeholder="Mecánico, ayudante…"></label><label>Teléfono<input id="e-t" type="tel" value="${esc(x.tel||'')}"></label><label>Pago base<input id="e-b" inputmode="decimal" value="${esc(x.pagoBase||'')}"></label><label>Se paga<select id="e-per">${Object.keys(FACT).map(k=>`<option${k===x.periodo?' selected':''}>${k}</option>`).join('')}</select></label><label>Situación<select id="e-a"><option value="1"${x.activo!==false?' selected':''}>Activo</option><option value="0"${x.activo===false?' selected':''}>Dado de baja</option></select></label></div><div class="acts" style="margin-top:10px"><button type="button" class="pri" id="e-ok">Guardar</button></div>`);
+ $('#e-ok').addEventListener('click',async()=>{const n=$('#e-n').value.trim();if(!n){toast('Falta el nombre');return}const nid=id||uid();await put('empleados',nid,{id:nid,nombre:n,puesto:$('#e-p').value.trim(),tel:$('#e-t').value.trim(),pagoBase:num($('#e-b').value),periodo:$('#e-per').value,activo:$('#e-a').value==='1'});cerrarModal();toast('Empleado guardado')})}
+
+/* ---------- fidelidad ---------- */
+function fid(cid){const c=cfg();const os_=[...C.ordenes.values()].filter(o=>o.clienteId===cid);const cob=os_.reduce((t,o)=>t+pagado(o),0);const refs=[...C.clientes.entries()].filter(([id,x])=>x.referidoPor===cid&&[...C.ordenes.values()].some(o=>o.clienteId===id)).length;
+ const gan=Math.floor(cob/1000*num(c.fPts))+refs*num(c.fRef);const cj=[...C.canjes.values()].filter(x=>x.clienteId===cid);const usados=cj.filter(x=>x.tipo==='puntos').reduce((t,x)=>t+num(x.puntos),0);
+ const N=num(c.fSellos)||6;const visitas=new Set(os_.map(o=>o.fecha)).size;const premiosS=Math.floor(visitas/N)-cj.filter(x=>x.tipo==='sellos').length;
+ return{pts:Math.max(0,gan-usados),gan,refs,visitas,sellos:visitas%N,N,premiosS:Math.max(0,premiosS)}}
+function pintarPuntos(){const c=cfg();$('#fTitulo').textContent=c.fNombre||'Puntos Argentos';$('#fReglas').textContent=`Cada $ 1.000 cobrados suman ${c.fPts||0} puntos. Recomendar a un cliente nuevo suma ${c.fRef||0} puntos. Cada ${c.fSellos||6} visitas, el cliente gana: ${c.fPremio||'un premio'}. Las reglas se cambian en Datos del taller.`;
+ const recs=[...C.recompensas.values()].sort((a,b)=>num(a.puntos)-num(b.puntos));const minR=recs[0]?num(recs[0].puntos):0;
+ $('#fRecs').innerHTML=recs.length?recs.map(r=>`<div><span><b>${esc(r.nombre)}</b></span><span>${esc(cant(num(r.puntos)))} puntos <button type="button" class="lnk" data-rdel="${esc(r.id)}">Eliminar</button></span></div>`).join(''):'<div><small>Todavía no hay recompensas. Por ejemplo: lavado de motor, 200 puntos.</small></div>';
+ const f=compilar($('#fBus').value);const cls=[...C.clientes.entries()].map(([id,x])=>({id,x,...fid(id)})).filter(r=>r.visitas&&f([r.x.nombre,r.x.tel].join(' '))).sort((a,b)=>b.pts-a.pts);
+ const cerca=cls.filter(r=>minR&&r.pts<minR&&r.pts>=minR*.8).length;const tot=cls.reduce((t,r)=>t+r.pts,0);
+ $('#fKpis').innerHTML=`<div><span>Clientes con puntos</span><b>${cls.filter(r=>r.pts).length}</b></div><div><span>Puntos sin usar</span><b>${esc(cant(tot))}</b></div><div><span>Cerca de una recompensa</span><b>${cerca}</b></div><div class="big"><span>Premios de sellos para entregar</span><b>${cls.reduce((t,r)=>t+r.premiosS,0)}</b></div>`;
+ $('#tPuntos').innerHTML=cls.length?`<thead><tr><th>Cliente</th><th>Puntos</th><th>Sellos</th><th>Recomendó</th><th></th></tr></thead><tbody>${cls.map(r=>`<tr><td><b>${esc(r.x.nombre)}</b></td><td class="n"><b>${esc(cant(r.pts))}</b></td><td>${'●'.repeat(r.sellos)}${'○'.repeat(r.N-r.sellos)} ${r.sellos} de ${r.N}${r.premiosS?` · <b>${r.premiosS} premio para entregar</b>`:''}</td><td>${r.refs?esc(r.refs)+' clientes':''}</td><td><button type="button" class="lnk" data-canje="${esc(r.id)}">Canjear</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="note">Los clientes aparecen cuando tienen órdenes guardadas.</td></tr></tbody>'}
+$('#fBus').addEventListener('input',pintarPuntos);
+$('#fRecNueva').addEventListener('click',()=>{abrirModal(`<h2>Nueva recompensa</h2><div class="grid"><label style="grid-column:1/-1">Recompensa<input id="r-n" placeholder="Lavado de motor"></label><label>Puntos que cuesta<input id="r-p" inputmode="numeric"></label></div><div class="acts" style="margin-top:10px"><button type="button" class="pri" id="r-ok">Guardar</button></div>`);$('#r-ok').addEventListener('click',async()=>{const n=$('#r-n').value.trim(),p=num($('#r-p').value);if(!n||!p){toast('Faltan datos');return}const id=uid();await put('recompensas',id,{id,nombre:n,puntos:p});cerrarModal()})});
+$('#fRecs').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(b)del('recompensas',b.dataset.rdel)});
+$('#tPuntos').addEventListener('click',e=>{const b=e.target.closest('[data-canje]');if(!b)return;const cid=b.dataset.canje,r=fid(cid),x=C.clientes.get(cid),c=cfg();const recs=[...C.recompensas.values()].sort((a,b)=>num(a.puntos)-num(b.puntos));
+ abrirModal(`<h2>Canjear: ${esc(x.nombre)}</h2><p>Tiene <b>${esc(cant(r.pts))} puntos</b> y ${r.premiosS} premio de sellos para entregar.</p><div class="lista">${r.premiosS?`<div><span><b>${esc(c.fPremio)}</b><br><small>Premio de sellos</small></span><button type="button" class="pri" data-cs="1">Entregar</button></div>`:''}${recs.map(rc=>`<div><span><b>${esc(rc.nombre)}</b><br><small>${esc(cant(num(rc.puntos)))} puntos</small></span><button type="button" data-cr="${esc(rc.id)}"${num(rc.puntos)>r.pts?' disabled':''}>Canjear</button></div>`).join('')||'<div><small>No hay recompensas cargadas.</small></div>'}</div>`);
+ $('#mBox').addEventListener('click',async ev=>{const t=ev.target.closest('[data-cs],[data-cr]');if(!t||t.disabled)return;const id=uid();if(t.dataset.cs)await put('canjes',id,{id,clienteId:cid,tipo:'sellos',nombre:c.fPremio,puntos:0,fecha:hoy()});else{const rc=C.recompensas.get(t.dataset.cr);await put('canjes',id,{id,clienteId:cid,tipo:'puntos',nombre:rc.nombre,puntos:num(rc.puntos),fecha:hoy()})}cerrarModal();toast('Canje registrado')})});
+
+/* ---------- inicio ---------- */
+function pintarInicio(){const es=todosEstados();const n=k=>es.filter(e=>e.st===k).length;const hoyT=[...C.turnos.values()].filter(t=>t.fecha===hoy()&&t.estado!=='Cancelado').sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
+ const abiertas=[...C.ordenes.values()].filter(o=>o.estado!=='Entregada');const deuda=[...C.ordenes.values()].reduce((t,o)=>t+Math.max(0,totalOT(o).total-pagado(o)),0);const ing=movsMes(hoy().slice(0,7)).filter(x=>x.tipo==='Ingreso').reduce((t,x)=>t+x.monto,0);
+ $('#iKpis').innerHTML=`<button type="button" data-ir="alertas" data-f="aldia"><span>Vehículos al día</span><b>${n('aldia')}</b></button><button type="button" data-ir="alertas" data-f="proximo"><span>Próximos a vencer</span><b>${n('proximo')}</b></button><button type="button" class="big" data-ir="alertas" data-f="vencido"><span>Service vencido</span><b>${n('vencido')}</b></button><button type="button" data-ir="turnos"><span>Turnos de hoy</span><b>${hoyT.length}</b></button><button type="button" data-ir="hist"><span>Órdenes abiertas</span><b>${abiertas.length}</b></button><button type="button" data-ir="caja"><span>Falta cobrar</span><b>${money(deuda)}</b></button><button type="button" data-ir="caja"><span>Ingresos del mes</span><b>${money(ing)}</b></button>`;
+ $('#iTurnos').innerHTML=hoyT.length?hoyT.map(t=>`<div><span><b>${esc(t.hora)}</b> · ${esc(t.dominio)} · ${esc(t.cliente)}<br><small>${esc(t.motivo)}</small></span><span class="est">${esc(t.estado)}</span></div>`).join(''):'<div><small>No hay turnos para hoy.</small></div>';
+ const al=es.filter(e=>(e.st==='vencido'||e.st==='proximo')&&!e.rec).sort((a,b)=>a.falta-b.falta).slice(0,6);
+ $('#iAlertas').innerHTML=al.length?al.map(e=>`<div><span><b>${esc(e.v.dominio)}</b> · ${esc((C.clientes.get(e.v.clienteId)||{}).nombre)}<br><small>${esc(cuandoTxt(e))}</small></span><span class="est ${e.st}">${esc(faltaTxt(e))}</span></div>`).join('')+'<div><button type="button" class="lnk" data-ir="alertas">Ver todos los recordatorios</button></div>':'<div><small>No hay clientes para avisar.</small></div>';
+ const ul=[...C.ordenes.values()].sort((a,b)=>(+b.numero||0)-(+a.numero||0)).slice(0,6);
+ $('#iOrdenes').innerHTML=ul.length?ul.map(o=>`<div><span><b>Orden ${esc(o.numero)}</b> · ${esc(o.veh?.dominio)} · ${esc(o.cliente?.nombre)}<br><small>${esc(o.estado)} · ${esc(estadoPago(o))}</small></span><button type="button" class="lnk" data-abrir="${esc(o.id)}">Abrir</button></div>`).join(''):'<div><small>Todavía no hay órdenes. Tocá "Nuevo ingreso".</small></div>';
+ const bj=[...C.stock.values()].filter(s=>num(s.minimo)&&num(s.cantidad)<=num(s.minimo)).slice(0,6);
+ $('#iStock').innerHTML=bj.length?bj.map(s=>`<div><span><span class="cod">${esc(s.codigo)}</span> · ${esc(s.descripcion)}</span><span>hay ${esc(cant(s.cantidad))} · mínimo ${esc(cant(s.minimo))}</span></div>`).join(''):'<div><small>Todo el stock está sobre el mínimo.</small></div>'}
+$('#iNuevo').addEventListener('click',()=>{ot=blankOT();pintarOT();$('#sug').innerHTML='';ir('ot');scrollTo(0,0);snap()});
+$('#tab-inicio').addEventListener('click',e=>{const b=e.target.closest('[data-ir],[data-abrir],[data-res]');if(!b)return;if(b.dataset.abrir){abrirOT(b.dataset.abrir);return}if(b.dataset.res){const[t,id]=b.dataset.res.split(':');if(t==='v')nuevaParaDominio(id);if(t==='s'){ir('stock');fichaItem(id)}return}if(b.dataset.f){aFiltro=new Set([b.dataset.f]);pintarAlertas()}ir(b.dataset.ir)});
+$('#iBus').addEventListener('input',()=>{const q=$('#iBus').value.trim();const box=$('#iRes');if(!q){box.innerHTML='';return}const f=compilar(q);
+ const vs=[...C.vehiculos.values()].filter(v=>{const c=C.clientes.get(v.clienteId)||{};return f([v.dominio,v.marca,v.modelo,c.nombre,c.tel].join(' '))}).slice(0,5);const os_=[...C.ordenes.values()].filter(o=>f([texCod(o.numero),o.numero,o.veh?.dominio,o.cliente?.nombre,o.diagMec].join(' '))).slice(0,5);const ss=[...C.stock.values()].filter(s=>f(textoItem(s))).slice(0,5);
+ box.innerHTML=`<div class="lista" style="margin-bottom:16px">${vs.map(v=>`<div><span>Vehículo <b>${esc(v.dominio)}</b> · ${esc(v.marca+' '+v.modelo)} · ${esc((C.clientes.get(v.clienteId)||{}).nombre)}</span><button type="button" class="lnk" data-res="v:${esc(v.dominio)}">Nueva orden</button></div>`).join('')}${os_.map(o=>`<div><span>Orden <b>${esc(o.numero)}</b> · ${esc(o.veh?.dominio)} · ${esc(o.cliente?.nombre)}</span><button type="button" class="lnk" data-abrir="${esc(o.id)}">Abrir</button></div>`).join('')}${ss.map(s=>`<div><span>Stock <span class="cod">${esc(s.codigo)}</span> · ${esc(s.descripcion)} · hay ${esc(cant(s.cantidad))}</span><button type="button" class="lnk" data-res="s:${esc(s.id)}">Abrir</button></div>`).join('')||''}${!vs.length&&!os_.length&&!ss.length?'<div><small>Sin resultados.</small></div>':''}</div>`});
+
+/* ---------- tema ---------- */
+function aplicarTema(){const t=cfg().tema;if(t==='claro')document.documentElement.dataset.theme='light';else if(t==='oscuro')document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme}
+
+/* ---------- menú ---------- */
+const MENU=[['Taller',[['inicio','Inicio'],['ot','Orden de trabajo'],['turnos','Turnos'],['alertas','Recordatorios'],['hist','Historial de órdenes']]],['Clientes',[['veh','Clientes y vehículos'],['puntos','Fidelidad']]],['Comercial',[['stock','Stock'],['serv','Catálogo de servicios'],['caja','Ingresos y gastos'],['emp','Empleados']]],['Técnica',[['bib','Manuales']]],['Taller Argentos',[['cfg','Datos del taller']]]];
+const ICO={inicio:'<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>',ot:'<path d="M6 3h9l4 4v14H6z M9 12h7M9 16h7M9 8h4"/>',turnos:'<path d="M4 6h16v14H4z M4 10h16 M8 3v5M16 3v5"/>',alertas:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z M10 20h4"/>',mas:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
+const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICO[k]}</svg>`;
+$('#side').innerHTML=MENU.map(([g,its])=>`<h4>${esc(g)}</h4>`+its.map(([k,n])=>`<button type="button" data-tab="${k}">${esc(n)}${k==='alertas'?' <span class="badge hide" data-badge="alertas"></span>':''}</button>`).join('')).join('');
+$('#bot').innerHTML=[['inicio','Inicio'],['ot','Orden'],['turnos','Turnos'],['alertas','Avisos']].map(([k,n])=>`<button type="button" data-tab="${k}">${svgI(k)}${esc(n)}${k==='alertas'?'<span class="badge hide" data-badge="alertas"></span>':''}</button>`).join('')+`<button type="button" id="bMas">${svgI('mas')}Más</button>`;
+$('#bMas').addEventListener('click',()=>{$('#side').classList.toggle('abierto');$('#bMas').setAttribute('aria-current',$('#side').classList.contains('abierto')?'page':'false')});
+
 /* ---------- pestañas, instalación y arranque ---------- */
-function ir(t){tab=t;$$('nav [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='tab-'+t));cerrarSug();if(t==='cfg')usoEspacio()}
-$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ir(b.dataset.tab);snap()}});
+function ir(t){if(!$('#tab-'+t))t='inicio';tab=t;$$('#side [data-tab],#bot [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));$('#bMas')?.setAttribute('aria-current','false');$('#side').classList.remove('abierto');$$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='tab-'+t));cerrarSug();if(t==='cfg')usoEspacio();if(t==='alertas')pintarAlertas();if(t==='turnos')pintarTurnos();if(t==='inicio')pintarInicio();if(t==='caja')pintarCaja();if(t==='emp')pintarEmp();if(t==='puntos')pintarPuntos()}
+$('#side').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ir(b.dataset.tab);scrollTo(0,0);snap()}});$('#bot').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ir(b.dataset.tab);scrollTo(0,0);snap()}});
 let borrador;function snap(){clearTimeout(borrador);borrador=setTimeout(()=>{try{localStorage.setItem('argentos-borrador',JSON.stringify({ot,tab}))}catch(e){}},400)}
 let instalar=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;$('#bInstalar').classList.remove('hide')});
 $('#bInstalar').addEventListener('click',async()=>{if(!instalar)return;instalar.prompt();await instalar.userChoice.catch(()=>{});instalar=null;$('#bInstalar').classList.add('hide')});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{try{idb=await abrirIdb();await cargarTodo();navigator.storage?.persist?.().catch(()=>{})}catch(e){aviso('Este navegador no permite guardar datos. Abrí la app en Chrome.')}
- try{const b=JSON.parse(localStorage.getItem('argentos-borrador')||'null');if(b?.ot){ot=Object.assign(blankOT(),b.ot);tab=b.tab||'ot'}}catch(e){}
+ try{const b=JSON.parse(localStorage.getItem('argentos-borrador')||'null');if(b?.ot){ot=Object.assign(blankOT(),b.ot);tab=b.tab||'inicio'}}catch(e){}
  STORES.forEach(refresh);pintarOT();ir(tab)})();
 }
 </script>
