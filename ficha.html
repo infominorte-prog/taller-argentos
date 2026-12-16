@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historial del vehículo · Taller Argentos</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#0a0a0a;font:16px/1.5 "Roboto","Segoe UI",system-ui,sans-serif}
+header{background:#000;color:#fff;padding:18px 16px}
+.hd{max-width:720px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.hd img{width:78px;height:78px;border-radius:8px;background:#fff;object-fit:contain;flex:none}
+h1{font:700 clamp(26px,7vw,40px)/1.05 "Roboto Condensed","Arial Narrow",sans-serif;margin:0;letter-spacing:1px}
+.hd p{margin:4px 0 0;font-size:13px;opacity:.85}
+main{max-width:720px;margin:0 auto;padding:18px 16px 40px}
+.veh{border:2px solid #000;border-radius:10px;padding:14px 16px;margin-bottom:18px}
+.veh .dom{font:700 34px/1 "Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:2px}
+.veh p{margin:6px 0 0}
+h2{font:700 22px "Roboto Condensed","Arial Narrow",sans-serif;margin:22px 0 8px;border-bottom:2px solid #000;padding-bottom:4px}
+.serv{border-left:4px solid #000;padding:6px 0 6px 12px;margin:0 0 12px}
+.serv b{display:block}
+.serv span{color:#555;font-size:14px}
+.prox{background:#f2f2f2;border-radius:8px;padding:10px 14px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.prox b{white-space:nowrap}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:8px;background:#000;color:#fff;text-decoration:none;font-weight:700;font-size:17px;margin:22px 0 10px}
+.note{font-size:13px;color:#555}
+.err{border:2px solid #000;border-radius:10px;padding:16px}
+footer{text-align:center;font-size:13px;color:#555;padding:0 16px 30px}
+</style>
+</head>
+<body>
+<header><div class="hd"><img src="logo.jpg" alt="Logo de Taller Argentos"><div><h1>TALLER ARGENTOS</h1><p>Mecánica automotriz · Inyección electrónica · Tren delantero · Mecánica ligera · Preparación de motores</p><p>Burela 87, San Salvador de Jujuy</p></div></div></header>
+<main id="m"><p>Cargando el historial…</p></main>
+<footer id="f"></footer>
+<script>
+{
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const km=n=>Number(n).toLocaleString('es-AR')+' kilómetros';
+const fecha=s=>s&&s.length===6?s.slice(4,6)+'/'+s.slice(2,4)+'/20'+s.slice(0,2):s||'';
+async function leer(h){if(h[0]==='z'){const b=atob(h.slice(1).replace(/-/g,'+').replace(/_/g,'/'));const u=Uint8Array.from(b,c=>c.charCodeAt(0));const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}if(h[0]==='j')return JSON.parse(decodeURIComponent(h.slice(1)));throw new Error('formato')}
+(async()=>{const m=document.getElementById('m');try{const h=location.hash.slice(1);if(!h)throw new Error('vacío');const d=await leer(h);
+ let html=`<div class="veh"><div class="dom">${esc(d.d)}</div><p>${esc(d.m)}</p>${d.k?`<p>Kilometraje en el último service: <b>${esc(km(d.k))}</b></p>`:''}</div>`;
+ html+=`<h2>Próximos controles</h2>`+((d.p||[]).length?d.p.map(([it,k])=>`<div class="prox"><span>${esc(it)}</span>${k?`<b>a los ${esc(km(k))}</b>`:'<b>Pendiente</b>'}</div>`).join('')+'<p class="note">Los kilometrajes son orientativos. Ante cualquier duda, consultá en el taller.</p>':'<p>No hay controles pendientes registrados.</p>');
+ html+=`<h2>Historial de servicios</h2>`+((d.s||[]).length?d.s.map(([f,k,t])=>`<div class="serv"><b>${esc(fecha(f))}${k?' · '+esc(km(k)):''}</b>${esc(t)}</div>`).join(''):'<p>Sin servicios registrados.</p>');
+ const t=d.t||{};let w=String(t.w||'').replace(/\D/g,'');if(w.startsWith('0'))w=w.slice(1);if(w&&!w.startsWith('54'))w='549'+w;
+ if(w)html+=`<a class="btn" href="https://wa.me/${w}?text=${encodeURIComponent('Hola, quiero pedir un turno para el vehículo '+d.d)}" target="_blank" rel="noopener">Pedir turno por WhatsApp</a>`;
+ m.innerHTML=html;document.getElementById('f').innerHTML=`Taller Argentos · Burela 87, San Salvador de Jujuy${t.w?' · WhatsApp '+esc(t.w):''}${t.e?' · '+esc(t.e):''}<br>Información al ${esc(fecha(d.f))}. Después de cada service, el taller te entrega una etiqueta nueva.`;
+ document.title='Historial de '+d.d+' · Taller Argentos'}
+ catch(e){m.innerHTML='<div class="err"><b>No se pudo leer esta etiqueta.</b><p>Puede estar dañada o incompleta. Pedí una nueva en Taller Argentos, Burela 87, San Salvador de Jujuy.</p></div>'}})();
+}
+</script>
+</body>
+</html>

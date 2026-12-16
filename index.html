@@ -121,6 +121,7 @@ details.ayuda code{background:var(--panel);padding:1px 5px;border-radius:4px;col
    <button type="button" id="bEjemplo">Cargar ejemplo</button>
    <button type="button" id="bImp">Imprimir</button>
    <button type="button" id="bEnv">Enviar por WhatsApp o correo</button>
+   <button type="button" id="bQrAuto">Etiqueta QR del auto</button>
    <button type="button" id="bFact">Facturar</button>
    <button type="button" class="pri" id="bGuardar">Guardar orden</button>
   </div>
@@ -400,7 +401,7 @@ let idb=null;
 const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const os=(s,m)=>idb.transaction(s,m||'readonly').objectStore(s);
 function abrirIdb(){return new Promise((res,rej)=>{const r=indexedDB.open('taller-argentos',1);r.onupgradeneeded=()=>{for(const s of[...STORES,'files'])if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function cargarTodo(){for(const s of STORES){const k=await rq(os(s).getAllKeys()),v=await rq(os(s).getAll());C[s]=new Map(k.map((x,i)=>[x,v[i]]))}}
+async function cargarTodo(){for(const s of STORES){const k=await rq(os(s).getAllKeys()),v=await rq(os(s).getAll());k.forEach((x,i)=>{if(!C[s].has(x))C[s].set(x,v[i])})}}
 async function put(col,id,data){C[col].set(id,data);if(idb)await rq(os(col,'readwrite').put(structuredClone(data),id));refresh(col)}
 async function del(col,id){C[col].delete(id);if(idb)await rq(os(col,'readwrite').delete(id));refresh(col)}
 const urls=new Map();
@@ -628,7 +629,7 @@ function pintarHist(){const f=compilar($('#hBus').value);const os_=[...C.ordenes
 $('#tHist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.abrir)abrirOT(b.dataset.abrir);if(b.dataset.borrar){b.outerHTML=`<span>¿Eliminar? Si usó stock, vuelve al stock. <button type="button" class="lnk" data-si="${esc(b.dataset.borrar)}">Sí</button> <button type="button" class="lnk" data-no>No</button></span>`;return}if(b.dataset.si){const o=C.ordenes.get(b.dataset.si);if(o){await aplicarStockOT(structuredClone(o),true);await del('ordenes',o.id);toast('Orden eliminada')}}if('no' in b.dataset)pintarHist()});
 function pintarVeh(){const f=compilar($('#vBus').value);const vs=[...C.vehiculos.values()].filter(v=>{const c=C.clientes.get(v.clienteId)||{};return f([v.dominio,v.marca,v.modelo,v.anio,v.chasis,v.motor,c.nombre,c.tel,c.wa,c.email].join(' '))}).sort((a,b)=>a.dominio.localeCompare(b.dominio));
  $('#tVeh').innerHTML=vs.length?`<thead><tr><th>Dominio</th><th>Vehículo</th><th>Chasis y motor</th><th>Último kilometraje</th><th>Cliente</th><th>Contacto</th><th>Órdenes</th><th></th></tr></thead><tbody>${vs.map(v=>{const c=C.clientes.get(v.clienteId)||{};const n=[...C.ordenes.values()].filter(o=>normDom(o.veh?.dominio)===v.dominio).length;return `<tr><td><b>${esc(v.dominio)}</b></td><td>${esc(v.marca+' '+v.modelo+(v.anio?' ('+v.anio+')':''))}</td><td>${esc([v.chasis,v.motor].filter(Boolean).join(' · '))}</td><td>${v.km?esc(fmtKm(num(v.km)))+' km':''}</td><td>${esc(c.nombre)}</td><td>${esc([c.wa||c.tel,c.email].filter(Boolean).join(' · '))}</td><td>${n}</td><td><button type="button" class="lnk" data-nueva="${esc(v.dominio)}">Nueva orden</button> <button type="button" class="lnk" data-qrv="${esc(v.dominio)}">Etiqueta QR</button></td></tr>`}).join('')}</tbody>`:`<tbody><tr><td class="note">${C.vehiculos.size?'No hay vehículos que coincidan.':'Los vehículos aparecen acá al guardar su primera orden.'}</td></tr></tbody>`}
-$('#tVeh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.nueva)nuevaParaDominio(b.dataset.nueva);if(b.dataset.qrv){const v=C.vehiculos.get(b.dataset.qrv);imprimirEtiquetas([{titulo:v.dominio,sub:v.marca+' '+v.modelo,barras:'',qr:'ARG:V:'+v.dominio}],'qr')}});
+$('#tVeh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.nueva)nuevaParaDominio(b.dataset.nueva);if(b.dataset.qrv)etiquetaAuto(b.dataset.qrv)});
 function nuevaParaDominio(d){ot=blankOT();ot.veh.dominio=d;buscarDominio();pintarOT();ir('ot');scrollTo(0,0);snap()}
 
 /* ---------- stock ---------- */
@@ -686,14 +687,32 @@ function svgQR(txt,mm){const q=qrcode(0,'M');q.addData(txt);q.make();const n=q.g
 function svgBarras(v,wmm,hmm){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');try{JsBarcode(s,v,{format:'CODE128',displayValue:true,fontSize:14,margin:0,height:60,width:2});s.setAttribute('width',wmm+'mm');s.setAttribute('height',hmm+'mm');s.setAttribute('preserveAspectRatio','none');return s.outerHTML}catch(e){return ''}}
 function imprimirEtiquetas(lista,forzar){const c=cfg();const W=num(c.ew)||50,H=num(c.eh)||30;const tipo=forzar||c.etipo;const pa=$('#printArea');
  const st=`<style>@page{size:${W}mm ${H}mm;margin:0}.etq{width:${W}mm;height:${H}mm}</style>`;
- pa.innerHTML=st+lista.map(x=>{const qrmm=Math.min(H-4,W*.45);const bar=x.barras&&tipo!=='qr'?svgBarras(x.barras,tipo==='ambos'?W-qrmm-6:W-4,Math.max(8,H*.45)):'';const qr=x.qr&&tipo!=='barras'?svgQR(x.qr,qrmm):'';
+ pa.innerHTML=st+lista.map(x=>{const qrmm=Math.min(H-3,W*(forzar==='qr'?.6:.45));const bar=x.barras&&tipo!=='qr'?svgBarras(x.barras,tipo==='ambos'?W-qrmm-6:W-4,Math.max(8,H*.45)):'';const qr=x.qr&&tipo!=='barras'?svgQR(x.qr,qrmm):'';
   return `<div class="etq">${qr}<div class="tx"><b>${esc(x.titulo)}</b>${esc(x.sub||'')}${c.eprecio==='si'&&x.precio?' · '+esc(money(x.precio)):''}${bar}</div></div>`}).join('');
  setTimeout(()=>{try{print()}catch(e){toast('Este equipo no permite imprimir desde acá')}},120)}
+
+/* ---------- etiqueta QR del auto con el historial adentro ---------- */
+const FICHA='https://infominorte-prog.github.io/taller-argentos/ficha.html#';
+async function leerFicha(h){if(h[0]==='z'){const b=atob(h.slice(1).replace(/-/g,'+').replace(/_/g,'/'));const u=Uint8Array.from(b,c=>c.charCodeAt(0));const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}return JSON.parse(decodeURIComponent(h.slice(1)))}
+async function urlFicha(dom){const c=cfg();const os_=[...C.ordenes.values()].filter(o=>normDom(o.veh?.dominio)===dom).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(+b.numero||0)-(+a.numero||0));const v=C.vehiculos.get(dom)||{};const ult=os_[0];const kmAct=num(ult?.km||v.km);
+ const tr=o=>{const t=[...(o.mo||[]).map(r=>r.desc),...(o.repuestos||[]).map(r=>r.desc)].filter(x=>x&&x.trim()).join('; ')||o.diagMec||(o.rubros||[]).join(', ')||'Service';return t.length>70?t.slice(0,67)+'...':t};
+ const s=os_.slice(0,4).map(o=>[String(o.fecha||'').replace(/-/g,'').slice(2),num(o.km)||0,tr(o)]);
+ const p=[];if(ult)for(const ch of ult.checks||[])if(['Reemplazar','El cliente no autorizó','Pendiente'].includes(ch.estado)&&p.length<2)p.push([ch.item.length>50?ch.item.slice(0,47)+'...':ch.item,0]);
+ if(kmAct){const KWP=['aceite','filtro de aire','filtro de combustible','habitaculo','bujia','distribucion','bomba de agua','accesorios','liquido de frenos','refrigerante','pastilla','disco|campana','bieleta|buje|rotula|extremo','amortiguador','aceite de caja','alineacion','soporte','sonda|sensor','mariposa|inyector','bateria|borne|bulbo','bulon|perno'];const hecho=ult?norm([...(ult.mo||[]).map(r=>r.desc),...(ult.repuestos||[]).map(r=>r.desc),...(ult.insumos||[]).map(r=>r.desc),...(ult.checks||[]).filter(c=>/Reemplazado|buen estado/.test(c.estado)).map(c=>c.item)].join(' ')):'';
+ const pl=PLAN.map(([it,I],i)=>[it.replace(/\s*\(.*\)/,'').replace(/:.*/,''),new RegExp(KWP[i]).test(hecho)?kmAct+I:Math.ceil((kmAct+1)/I)*I]).sort((a,b)=>a[1]-b[1]);for(const x of pl){if(p.length>=5)break;if(!p.some(y=>y[0]===x[0]))p.push(x)}}
+ const d={d:dom,m:[v.marca,v.modelo,v.anio].filter(Boolean).join(' '),k:kmAct||0,f:hoy().replace(/-/g,'').slice(2),s,p,t:{w:c.wa,e:c.email}};
+ const js=JSON.stringify(d);let h;try{const st=new Blob([js]).stream().pipeThrough(new CompressionStream('deflate-raw'));const b=new Uint8Array(await new Response(st).arrayBuffer());let bin='';b.forEach(x=>bin+=String.fromCharCode(x));h='z'+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){h='j'+encodeURIComponent(js)}
+ return FICHA+h}
+async function etiquetaAuto(dom){dom=normDom(dom);if(!dom){toast('Falta el dominio');return}if(![...C.ordenes.values()].some(o=>normDom(o.veh?.dominio)===dom)){toast('Guardá primero una orden de este vehículo');return}
+ const u=await urlFicha(dom);
+ abrirModal(`<h2>Etiqueta QR del auto ${esc(dom)}</h2><div style="background:#fff;padding:10px;display:inline-block;border-radius:8px">${svgQR(u,55)}</div><p class="note">Al escanearlo con la cámara, el cliente ve el historial y los próximos controles con el membrete del taller. El historial va guardado dentro del código, así que después de cada service imprimí una etiqueta nueva y reemplazá la anterior.</p><div class="acts"><button type="button" class="pri" id="q-imp">Imprimir etiqueta</button><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Ver la página del cliente</a></div>`);
+ $('#q-imp').addEventListener('click',()=>{cerrarModal();imprimirEtiquetas([{titulo:'Taller Argentos',sub:dom+' · Escaneá para ver el historial y el próximo service',qr:u}],'qr')})}
+$('#bQrAuto').addEventListener('click',()=>etiquetaAuto(ot.veh.dominio));
 
 /* ---------- escaneo: lector y cámara ---------- */
 function buscarCodigo(raw){const v=String(raw||'').trim();if(!v)return null;let m=v.match(/^ARG:([SV]):(.+)$/i);if(m){if(m[1].toUpperCase()==='V')return{veh:C.vehiculos.get(normDom(m[2]))};const it=[...C.stock.values()].find(s=>s.codigo===m[2]);return{item:it}}
  const d=v.replace(/\D/g,'');const it=[...C.stock.values()].find(s=>s.codigo===v||(d&&d.length<=6&&s.codigo===d.padStart(6,'0'))||(s.codFab&&s.codFab===v));if(it)return{item:it};const ve=C.vehiculos.get(normDom(v));if(ve)return{veh:ve};return{nada:v}}
-function usarCodigo(raw){const r=buscarCodigo(raw);if(!r)return;
+function usarCodigo(raw){if(/ficha\.html#/.test(String(raw))){leerFicha(String(raw).split('#')[1]).then(d=>{if(d?.d){if(C.vehiculos.has(d.d))nuevaParaDominio(d.d);else toast('Etiqueta de '+d.d+': ese vehículo no está cargado en este equipo')}}).catch(()=>toast('No se pudo leer la etiqueta'));return}const r=buscarCodigo(raw);if(!r)return;
  if(r.item){if(tab==='ot'){const row=r.item.categoria==='Insumo'?'insumos':'repuestos';const ex=ot[row].find(x=>x.stockId===r.item.id);if(ex){ex.cant=String(num(ex.cant)+1);tabla(row)}else{let i=ot[row].findIndex(x=>!x.desc);if(i<0){ot[row].push(NUEVA[row]());i=ot[row].length-1}ponerStockEnFila(row,i,r.item)}toast('Agregado a la orden: '+r.item.descripcion)}else{ir('stock');fichaItem(r.item.id)}return}
  if(r.veh){nuevaParaDominio(r.veh.dominio);toast('Vehículo '+r.veh.dominio);return}
  abrirModal(`<h2>Código no encontrado</h2><p>No hay ningún artículo ni vehículo con el código <b class="cod">${esc(r.nada)}</b>.</p><div class="acts"><button type="button" class="pri" id="n-crear">Crear artículo con este código</button></div>`);$('#n-crear').addEventListener('click',()=>{const d=r.nada.replace(/\D/g,'');fichaItem(null,d&&d.length<=6?{codigo:d.padStart(6,'0')}:{codFab:r.nada})})}
