@@ -37,6 +37,9 @@ jobs:
           echo "Chrome:" >> $O.txt; adb shell dumpsys package com.android.chrome | grep versionName >> $O.txt 2>&1 || echo "sin Chrome" >> $O.txt
           echo "WebView:" >> $O.txt; adb shell dumpsys package com.google.android.webview | grep versionName >> $O.txt 2>&1 || true
           adb shell dumpsys package com.android.webview | grep versionName >> $O.txt 2>&1 || true
+          adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line' || true
+          adb shell am set-debug-app --persistent com.android.chrome || true
+          adb shell am force-stop com.android.chrome || true
           adb logcat -c || true
           adb shell monkey -p ar.taller.argentos -c android.intent.category.LAUNCHER 1 >> $O.txt 2>&1 || true
           sleep 50
