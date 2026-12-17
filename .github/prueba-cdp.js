@@ -18,7 +18,7 @@ const get = u => new Promise((r, j) => http.get(u, res => { let d = ''; res.on('
     log.push('stock: '+$('#sKpis').textContent.slice(0,60));
     $('#bEjemplo').click();await W(300);
     for(const ch of '000001'){document.body.dispatchEvent(new KeyboardEvent('keydown',{key:ch,bubbles:true}))}document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await W(500);
-    log.push('lector: filas de insumos '+document.querySelectorAll('#tIns tbody tr').length);
+    log.push('lector: repuestos en la orden '+document.querySelectorAll('#tRep tbody tr').length+' ('+[].map.call(document.querySelectorAll('#tRep input[data-f=desc]'),function(x){return x.value}).join(', ')+')');
     $('#pMonto').value='50000';$('#pAdd').click();
     $('#bGuardar').click();for(var i=0;i<40&&!/guardada/.test($('#aviso').textContent);i++)await W(300);
     log.push('guardar: '+$('#aviso').textContent.slice(0,40));
