@@ -3,19 +3,18 @@ import subprocess, time, re, sys
 def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True).stdout
 log = open(sys.argv[1], 'a')
 def L(t): log.write(t + '\n'); log.flush()
-sh('adb push app.apk /sdcard/Download/TallerArgentos.apk')
-sh('adb shell appops set com.android.shell REQUEST_INSTALL_PACKAGES allow')
-L(sh('adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/TallerArgentos.apk -f 1'))
-botones = ['Install anyway', 'INSTALL ANYWAY', 'Instalar de todas formas', 'Install', 'INSTALL', 'Instalar', 'Update', 'Continue', 'CONTINUE', 'Settings', 'SETTINGS', 'Allow from this source', 'OK', 'Got it', 'Scan app', 'Done', 'DONE', 'Open', 'OPEN']
+URL = 'https://github.com/infominorte-prog/taller-argentos/releases/download/apk/TallerArgentos.apk'
+L(sh('adb shell am start -a android.intent.action.VIEW -d %s com.android.chrome' % URL))
+botones = ['Accept & continue', 'Use without an account', 'No thanks', 'No, thanks', 'Download anyway', 'Download', 'Keep', 'Open', 'Install anyway', 'INSTALL ANYWAY', 'Instalar de todas formas', 'Install', 'INSTALL', 'Instalar', 'Update', 'Continue', 'CONTINUE', 'Settings', 'SETTINGS', 'Allow from this source', 'OK', 'Got it', 'Scan app', 'Done', 'DONE', 'Open', 'OPEN']
 vistos = []
-for paso in range(14):
+for paso in range(30):
     time.sleep(6)
     sh('adb shell uiautomator dump /sdcard/ui.xml')
     xml = sh('adb shell cat /sdcard/ui.xml')
     textos = [t for t in re.findall(r'text="([^"]+)"', xml) if t.strip()]
     L('PANTALLA %d: %s' % (paso, ' | '.join(textos[:25])))
     sh('adb exec-out screencap -p > instalar-%02d.png' % paso)
-    if any(re.search(r'App installed|Aplicación instalada|installed', t, re.I) for t in textos) and not any(t in ('Install', 'INSTALL') for t in textos):
+    if any(re.search(r'^App installed|Aplicación instalada', t, re.I) for t in textos):
         L('RESULTADO: INSTALADA'); break
     if any(re.search(r"not installed|No se instaló|wasn.t installed|blocked|bloquead", t, re.I) for t in textos):
         L('RESULTADO: NO SE INSTALÓ'); break
