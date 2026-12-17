@@ -26,7 +26,7 @@ const get = u => new Promise((r, j) => http.get(u, res => { let d = ''; res.on('
     $('#sBus').value='filt* -bujia';$('#sBus').dispatchEvent(new Event('input',{bubbles:true}));log.push('busqueda comodines: '+document.querySelectorAll('#tStock tbody tr').length+' resultado');
     document.querySelector('[data-tab=ot]').click();$('#bEnv').click();for(var i=0;i<40&&!/Descargar el PDF|No se pudo/.test($('#e-zona').textContent);i++)await W(300);log.push('PDF: '+($('#e-zona').textContent.indexOf('Descargar el PDF')>=0?'se armó bien':'FALLÓ '+$('#e-zona').textContent.slice(0,80)));
     $('#modal').click();
-    document.querySelector('[data-tab=veh]').click();await W(300);document.querySelector('[data-qrv]').click();for(var i=0;i<40&&!$('#q-prev svg');i++)await W(300);var a=[].slice.call(document.querySelectorAll('#mBox a')).filter(function(x){return x.href.indexOf('ficha')>=0})[0];log.push('QR del auto: '+(a?'largo '+a.href.length:'FALLÓ'));
+    document.querySelector('[data-tab=veh]').click();await W(300);document.querySelector('[data-qrv]').click();for(var i=0;i<40&&!$('#q-prev svg');i++)await W(300);var a=[].slice.call(document.querySelectorAll('#mBox a')).filter(function(x){return x.href.indexOf('ficha')>=0})[0];log.push('QR del auto: '+(a?'largo '+a.href.length:'FALLÓ'));window.__ficha=a?a.href:'';
     if(a){var f=await fetch('ficha.html');log.push('ficha disponible: '+f.ok)}
     document.querySelector('[data-tab=alertas]').click();await W(300);log.push('recordatorios: '+$('#aFiltros').textContent);
     document.querySelector('[data-tab=inicio]').click();await W(300);log.push('inicio: '+$('#iKpis').textContent.slice(0,90));
@@ -35,6 +35,16 @@ const get = u => new Promise((r, j) => http.get(u, res => { let d = ''; res.on('
   const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
   console.log('PRUEBA DE USO:\n' + (r.result && r.result.result ? r.result.result.value : JSON.stringify(r)));
   if (pg.url) { /* captura final */ }
+  const fu = await send('Runtime.evaluate', { expression: 'window.__ficha', returnByValue: true });
+  const furl = fu.result && fu.result.result && fu.result.result.value;
+  if (furl) {
+    const local = furl.replace('https://infominorte-prog.github.io/taller-argentos/', pg.url.split('?')[0].replace(/[^/]*$/, ''));
+    await send('Page.navigate', { url: local });
+    await new Promise(r => setTimeout(r, 6000));
+    const t = await send('Runtime.evaluate', { expression: 'document.body.innerText', returnByValue: true });
+    const tx = (t.result && t.result.result && t.result.result.value) || '';
+    console.log('página del cliente: ' + (tx.indexOf('PRÓXIMO SERVICE') >= 0 && tx.indexOf('Historial de servicios') >= 0 ? 'se ve bien' : 'FALLÓ: ' + tx.slice(0, 120)));
+  }
   const sc = await send('Page.captureScreenshot', { format: 'png' });
   if (sc.result && sc.result.data) require('fs').writeFileSync(process.argv[2] || 'uso.png', Buffer.from(sc.result.data, 'base64'));
   ws.close(); process.exit(0);
