@@ -1,42 +1,120 @@
-name: Probar la APK en un Android de prueba
+name: Probar en Android y Windows
 on:
-  push:
-    paths: ['.github/workflows/probar-apk.yml']
+  workflow_run:
+    workflows: ['Armar la app para Android']
+    types: [completed]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  probar:
+  android:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 26, arch: x86, target: google_apis, nombre: 'Android 8.0 (2017-2018)'}
+          - {api: 28, arch: x86, target: google_apis, nombre: 'Android 9 (2018)'}
+          - {api: 30, arch: x86_64, target: google_apis, nombre: 'Android 11'}
+          - {api: 33, arch: x86_64, target: google_apis, nombre: 'Android 13'}
+          - {api: 34, arch: x86_64, target: google_apis, nombre: 'Android 14'}
+          - {api: 35, arch: x86_64, target: google_apis, nombre: 'Android 15'}
     steps:
-      - name: Bajar la APK publicada
-        run: curl -sL -o app.apk https://github.com/${{ github.repository }}/releases/download/apk/TallerArgentos.apk
-      - name: Revisar firma y contenido
-        run: |
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          {
-            echo "== apksigner =="; $BT/apksigner verify --verbose --print-certs app.apk 2>&1
-            echo "== aapt badging =="; $BT/aapt dump badging app.apk 2>&1 | head -40
-            echo "== manifiesto =="; $BT/aapt dump xmltree app.apk AndroidManifest.xml 2>&1 | head -120
-          } > diagnostico.txt || true
+      - run: curl -sL -o app.apk https://github.com/${{ github.repository }}/releases/download/apk/TallerArgentos.apk
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Instalar en emuladores Android 13 y 14
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
           disable-animations: true
+          emulator-boot-timeout: 900
           script: |
-            echo "== Android 14: adb install ==" >> diagnostico.txt; adb install -r app.apk >> diagnostico.txt 2>&1 || true; adb shell pm list packages | grep -i argentos >> diagnostico.txt 2>&1 || echo "paquete no instalado" >> diagnostico.txt; adb logcat -d | grep -iE "PackageManager|PackageInstaller|INSTALL_" | tail -40 >> diagnostico.txt 2>&1 || true
+            O=api${{ matrix.api }}; echo "== ${{ matrix.nombre }} (API ${{ matrix.api }}) ==" > $O.txt
+            adb install -r app.apk >> $O.txt 2>&1 || echo "FALLO LA INSTALACION" >> $O.txt
+            adb shell pm list packages | grep -i argentos >> $O.txt || echo "paquete no instalado" >> $O.txt
+            adb shell "dumpsys package com.android.chrome | grep versionName" >> $O.txt 2>&1 || true
+            adb shell "dumpsys package com.google.android.webview | grep versionName" >> $O.txt 2>&1 || true
+            adb logcat -c || true
+            adb shell monkey -p ar.taller.argentos -c android.intent.category.LAUNCHER 1 >> $O.txt 2>&1 || true
+            sleep 45
+            adb exec-out screencap -p > $O-app.png || true
+            adb logcat -d | grep -iE "FATAL|AndroidRuntime|chromium.*Uncaught|Console|argentos" | tail -40 >> $O.txt 2>&1 || true
+            adb shell am force-stop ar.taller.argentos || true
+            adb shell am start -a android.intent.action.VIEW -d "https://infominorte-prog.github.io/taller-argentos/" >> $O.txt 2>&1 || true
+            sleep 40
+            adb exec-out screencap -p > $O-navegador.png || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.api }}
+          path: |
+            api*.txt
+            api*.png
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Probar en Edge y Chrome
+        shell: bash
+        run: |
+          npm i playwright@1.48.2 >/dev/null 2>&1
+          cat > prueba.js <<'JS'
+          const { chromium } = require('playwright');
+          const fs = require('fs');
+          (async () => {
+            const out = [];
+            for (const channel of ['msedge', 'chrome']) {
+              try {
+                const b = await chromium.launch({ channel });
+                const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
+                const errores = [];
+                p.on('pageerror', e => errores.push('ERROR: ' + e.message));
+                p.on('console', m => { if (m.type() === 'error') errores.push('CONSOLA: ' + m.text()); });
+                await p.goto('https://infominorte-prog.github.io/taller-argentos/?v=' + Date.now(), { waitUntil: 'networkidle' });
+                await p.waitForTimeout(4000);
+                const info = await p.evaluate(async () => {
+                  const reg = await navigator.serviceWorker.getRegistration();
+                  const man = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
+                  return { titulo: document.title, sw: !!(reg && (reg.active || reg.installing || reg.waiting)), manifiesto: man.name, iconos: man.icons.length, version: navigator.userAgent };
+                });
+                await p.click('#bEjemplo').catch(() => {});
+                await p.click('[data-tab=ot]').catch(() => {});
+                await p.waitForTimeout(800);
+                await p.screenshot({ path: `windows-${channel}.png` });
+                out.push(`== Windows ${channel} ==\n` + JSON.stringify(info, null, 1) + '\n' + (errores.join('\n') || 'Sin errores de JavaScript'));
+                await b.close();
+              } catch (e) { out.push(`== Windows ${channel} ==\nNO SE PUDO PROBAR: ${e.message}`); }
+            }
+            fs.writeFileSync('windows.txt', out.join('\n\n'));
+          })();
+          JS
+          node prueba.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            windows.txt
+            windows-*.png
+  publicar:
+    needs: [android, windows]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: res
+          merge-multiple: true
+      - run: cat res/*.txt > res/diagnostico.txt; ls res
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: diagnostico
-          name: Diagnóstico de la APK
-          body: Resultado de la prueba automática de instalación.
-          files: diagnostico.txt
+          name: Diagnóstico de la app
+          body: Resultado de las pruebas automáticas en Android y Windows.
+          files: res/*
           prerelease: true
           make_latest: false

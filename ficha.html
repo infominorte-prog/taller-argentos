@@ -35,23 +35,76 @@ footer{text-align:center;font-size:13px;color:#555;padding:0 16px 30px}
 <header><div class="hd"><img src="logo.jpg" alt="Logo de Taller Argentos"><div><h1>TALLER ARGENTOS</h1><p>Mecánica automotriz · Inyección electrónica · Tren delantero · Mecánica ligera · Preparación de motores</p><p>Burela 87, San Salvador de Jujuy</p></div></div></header>
 <main id="m"><p>Cargando el historial…</p></main>
 <footer id="f"></footer>
-<script>
-{
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const km=n=>Number(n).toLocaleString('es-AR')+' kilómetros';
-const fecha=s=>s&&s.length===6?s.slice(4,6)+'/'+s.slice(2,4)+'/20'+s.slice(0,2):s||'';
-async function leer(h){if(h[0]==='z'){const b=atob(h.slice(1).replace(/-/g,'+').replace(/_/g,'/'));const u=Uint8Array.from(b,c=>c.charCodeAt(0));const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}if(h[0]==='j')return JSON.parse(decodeURIComponent(h.slice(1)));throw new Error('formato')}
-(async()=>{const m=document.getElementById('m');try{const h=location.hash.slice(1);if(!h)throw new Error('vacío');const d=await leer(h);
- let html=`<div class="veh"><div class="dom">${esc(d.d)}</div><p>${esc(d.m)}</p>${d.k?`<p>Kilometraje en el último service: <b>${esc(km(d.k))}</b></p>`:''}</div>`;
- if(d.n){const[f,k]=d.n;html+=`<div class="veh" style="background:#000;color:#fff"><b style="font-size:13px;letter-spacing:.5px">PRÓXIMO SERVICE</b><p style="font-size:20px;font-weight:700;margin:4px 0 0">${k?'a los '+esc(km(k))+' o ':''}el ${esc(fecha(f))}</p><p style="margin:4px 0 0;opacity:.85">Lo que llegue primero.</p></div>`}
- if(d.pt){const[p,se,N,nom]=d.pt;html+=`<div class="veh"><b>${esc(nom)}</b><p>Tenés <b>${esc(Number(p).toLocaleString('es-AR'))} puntos</b>.</p><p style="font-size:22px;letter-spacing:4px" aria-label="${se} de ${N} sellos">${'●'.repeat(se)}${'○'.repeat(N-se)}</p><p class="note">${se} de ${N} visitas para tu próximo premio.</p></div>`}
- html+=`<h2>Próximos controles</h2>`+((d.p||[]).length?d.p.map(([it,k])=>`<div class="prox"><span>${esc(it)}</span>${k?`<b>a los ${esc(km(k))}</b>`:'<b>Pendiente</b>'}</div>`).join('')+'<p class="note">Los kilometrajes son orientativos. Ante cualquier duda, consultá en el taller.</p>':'<p>No hay controles pendientes registrados.</p>');
- html+=`<h2>Historial de servicios</h2>`+((d.s||[]).length?d.s.map(([f,k,t])=>`<div class="serv"><b>${esc(fecha(f))}${k?' · '+esc(km(k)):''}</b>${esc(t)}</div>`).join(''):'<p>Sin servicios registrados.</p>');
- const t=d.t||{};let w=String(t.w||'').replace(/\D/g,'');if(w.startsWith('0'))w=w.slice(1);if(w&&!w.startsWith('54'))w='549'+w;
- if(w)html+=`<a class="btn" href="https://wa.me/${w}?text=${encodeURIComponent('Hola, quiero pedir un turno para el vehículo '+d.d)}" target="_blank" rel="noopener">Pedir turno por WhatsApp</a>`;
- m.innerHTML=html;document.getElementById('f').innerHTML=`Taller Argentos · Burela 87, San Salvador de Jujuy${t.w?' · WhatsApp '+esc(t.w):''}${t.e?' · '+esc(t.e):''}<br>Información al ${esc(fecha(d.f))}. Después de cada service, el taller te entrega una etiqueta nueva.`;
- document.title='Historial de '+d.d+' · Taller Argentos'}
- catch(e){m.innerHTML='<div class="err"><b>No se pudo leer esta etiqueta.</b><p>Puede estar dañada o incompleta. Pedí una nueva en Taller Argentos, Burela 87, San Salvador de Jujuy.</p></div>'}})();
+<script>(function(){
+if(!window.structuredClone)window.structuredClone=function(o){return o===undefined?o:JSON.parse(JSON.stringify(o))};
+if(!Array.prototype.at)Object.defineProperty(Array.prototype,'at',{value:function(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return this[n]},configurable:true,writable:true});
+if(!Array.prototype.flat)Object.defineProperty(Array.prototype,'flat',{value:function(d){d=d===undefined?1:d;return this.reduce(function(a,v){return a.concat(Array.isArray(v)&&d>0?v.flat(d-1):v)},[])},configurable:true,writable:true});
+if(!Array.prototype.flatMap)Object.defineProperty(Array.prototype,'flatMap',{value:function(f,t){return this.map(f,t).flat(1)},configurable:true,writable:true});
+if(!String.prototype.matchAll)Object.defineProperty(String.prototype,'matchAll',{value:function(re){var r=new RegExp(re.source,re.flags.indexOf('g')<0?re.flags+'g':re.flags),out=[],m;while((m=r.exec(this))!==null){out.push(m);if(m[0]==='')r.lastIndex++}return out[Symbol.iterator]()},configurable:true,writable:true});
+if(!String.prototype.replaceAll)Object.defineProperty(String.prototype,'replaceAll',{value:function(a,b){return typeof a==='string'?this.split(a).join(b):this.replace(a,b)},configurable:true,writable:true});
+if(!Object.fromEntries)Object.fromEntries=function(it){var o={};Array.from(it).forEach(function(p){o[p[0]]=p[1]});return o};
+if(!Promise.prototype.finally)Promise.prototype.finally=function(f){return this.then(function(v){return Promise.resolve(f()).then(function(){return v})},function(e){return Promise.resolve(f()).then(function(){throw e})})};
+if(window.Element&&!Element.prototype.closest)Element.prototype.closest=function(s){var e=this;while(e&&e.nodeType===1){if(e.matches(s))return e;e=e.parentElement}return null};
+if(window.Element&&!Element.prototype.matches)Element.prototype.matches=Element.prototype.webkitMatchesSelector;
+if(!window.crypto)window.crypto={};
+})();</script>
+<script>{
+  const esc = (v) => String(v != null ? v : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const km = (n) => Number(n).toLocaleString("es-AR") + " kil\xF3metros";
+  const fecha = (s) => s && s.length === 6 ? s.slice(4, 6) + "/" + s.slice(2, 4) + "/20" + s.slice(0, 2) : s || "";
+  const pk = () => window.pako ? Promise.resolve(window.pako) : new Promise((r, j) => {
+    const e = document.createElement("script");
+    e.src = "lib/pako.min.js";
+    e.onload = () => r(window.pako);
+    e.onerror = j;
+    document.head.appendChild(e);
+  });
+  async function leer(h) {
+    if (h[0] === "z") {
+      const b = atob(h.slice(1).replace(/-/g, "+").replace(/_/g, "/"));
+      const u = Uint8Array.from(b, (c) => c.charCodeAt(0));
+      if (window.DecompressionStream) {
+        try {
+          const s = new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+          return JSON.parse(await new Response(s).text());
+        } catch (e) {
+        }
+      }
+      const p = await pk();
+      return JSON.parse(p.inflateRaw(u, { to: "string" }));
+    }
+    if (h[0] === "j") return JSON.parse(decodeURIComponent(h.slice(1)));
+    throw new Error("formato");
+  }
+  (async () => {
+    const m = document.getElementById("m");
+    try {
+      const h = location.hash.slice(1);
+      if (!h) throw new Error("vac\xEDo");
+      const d = await leer(h);
+      let html = `<div class="veh"><div class="dom">${esc(d.d)}</div><p>${esc(d.m)}</p>${d.k ? `<p>Kilometraje en el \xFAltimo service: <b>${esc(km(d.k))}</b></p>` : ""}</div>`;
+      if (d.n) {
+        const [f, k] = d.n;
+        html += `<div class="veh" style="background:#000;color:#fff"><b style="font-size:13px;letter-spacing:.5px">PR\xD3XIMO SERVICE</b><p style="font-size:20px;font-weight:700;margin:4px 0 0">${k ? "a los " + esc(km(k)) + " o " : ""}el ${esc(fecha(f))}</p><p style="margin:4px 0 0;opacity:.85">Lo que llegue primero.</p></div>`;
+      }
+      if (d.pt) {
+        const [p, se, N, nom] = d.pt;
+        html += `<div class="veh"><b>${esc(nom)}</b><p>Ten\xE9s <b>${esc(Number(p).toLocaleString("es-AR"))} puntos</b>.</p><p style="font-size:22px;letter-spacing:4px" aria-label="${se} de ${N} sellos">${"\u25CF".repeat(se)}${"\u25CB".repeat(N - se)}</p><p class="note">${se} de ${N} visitas para tu pr\xF3ximo premio.</p></div>`;
+      }
+      html += `<h2>Pr\xF3ximos controles</h2>` + ((d.p || []).length ? d.p.map(([it, k]) => `<div class="prox"><span>${esc(it)}</span>${k ? `<b>a los ${esc(km(k))}</b>` : "<b>Pendiente</b>"}</div>`).join("") + '<p class="note">Los kilometrajes son orientativos. Ante cualquier duda, consult\xE1 en el taller.</p>' : "<p>No hay controles pendientes registrados.</p>");
+      html += `<h2>Historial de servicios</h2>` + ((d.s || []).length ? d.s.map(([f, k, t2]) => `<div class="serv"><b>${esc(fecha(f))}${k ? " \xB7 " + esc(km(k)) : ""}</b>${esc(t2)}</div>`).join("") : "<p>Sin servicios registrados.</p>");
+      const t = d.t || {};
+      let w = String(t.w || "").replace(/\D/g, "");
+      if (w.startsWith("0")) w = w.slice(1);
+      if (w && !w.startsWith("54")) w = "549" + w;
+      if (w) html += `<a class="btn" href="https://wa.me/${w}?text=${encodeURIComponent("Hola, quiero pedir un turno para el veh\xEDculo " + d.d)}" target="_blank" rel="noopener">Pedir turno por WhatsApp</a>`;
+      m.innerHTML = html;
+      document.getElementById("f").innerHTML = `Taller Argentos \xB7 Burela 87, San Salvador de Jujuy${t.w ? " \xB7 WhatsApp " + esc(t.w) : ""}${t.e ? " \xB7 " + esc(t.e) : ""}<br>Informaci\xF3n al ${esc(fecha(d.f))}. Despu\xE9s de cada service, el taller te entrega una etiqueta nueva.`;
+      document.title = "Historial de " + d.d + " \xB7 Taller Argentos";
+    } catch (e) {
+      m.innerHTML = '<div class="err"><b>No se pudo leer esta etiqueta.</b><p>Puede estar da\xF1ada o incompleta. Ped\xED una nueva en Taller Argentos, Burela 87, San Salvador de Jujuy.</p></div>';
+    }
+  })();
 }
 </script>
 </body>
