@@ -1082,8 +1082,16 @@ $('#bMas').addEventListener('click',()=>{$('#side').classList.toggle('abierto');
 function ir(t){if(!$('#tab-'+t))t='inicio';tab=t;$$('#side [data-tab],#bot [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));$('#bMas')?.setAttribute('aria-current','false');$('#side').classList.remove('abierto');$$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='tab-'+t));cerrarSug();if(t==='cfg')usoEspacio();if(t==='alertas')pintarAlertas();if(t==='turnos')pintarTurnos();if(t==='inicio')pintarInicio();if(t==='caja')pintarCaja();if(t==='emp')pintarEmp();if(t==='puntos')pintarPuntos()}
 $('#side').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ir(b.dataset.tab);scrollTo(0,0);snap()}});$('#bot').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ir(b.dataset.tab);scrollTo(0,0);snap()}});
 let borrador;function snap(){clearTimeout(borrador);borrador=setTimeout(()=>{try{localStorage.setItem('argentos-borrador',JSON.stringify({ot,tab}))}catch(e){}},400)}
-let instalar=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;$('#bInstalar').classList.remove('hide')});
-$('#bInstalar').addEventListener('click',async()=>{if(!instalar)return;instalar.prompt();await instalar.userChoice.catch(()=>{});instalar=null;$('#bInstalar').classList.add('hide')});
+let instalar=null;const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!instalada())$('#bInstalar').classList.remove('hide');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;$('#bInstalar').classList.remove('hide')});
+addEventListener('appinstalled',()=>{instalar=null;$('#bInstalar').classList.add('hide');toast('App instalada. Buscá el ícono Argentos en la lista de aplicaciones.')});
+$('#bInstalar').addEventListener('click',async()=>{if(instalar){instalar.prompt();const r=await instalar.userChoice.catch(()=>null);instalar=null;if(r?.outcome==='accepted'){toast('Instalando… El ícono aparece en unos segundos.');return}}
+ abrirModal(`<h2>Instalar la app en el celular</h2><ol style="padding-left:20px;margin:0">
+ <li style="margin-bottom:10px"><b>Fijate primero en la lista de aplicaciones</b> (deslizá hacia arriba en la pantalla de inicio). En muchos celulares el ícono <b>Argentos</b> queda ahí y no en la pantalla principal. Para pasarlo, mantenelo apretado y arrastralo.</li>
+ <li style="margin-bottom:10px">Si no está: abrí esta página en <b>Chrome</b>, tocá los <b>tres puntitos</b> de arriba a la derecha y elegí <b>"Agregar a la pantalla principal"</b>. Si pregunta, elegí <b>"Instalar"</b>, o si no aparece, <b>"Crear acceso directo"</b>. Después tocá <b>"Agregar"</b>.</li>
+ <li style="margin-bottom:10px">Si tampoco aparece el ícono: en el celular entrá a <b>Ajustes → Aplicaciones → Chrome → Permisos</b> (o "Otros permisos") y activá <b>"Accesos directos en la pantalla de inicio"</b>. Volvé a hacer el paso 2.</li>
+ <li>Si el celular es de los que tienen Android Go (muy común en equipos económicos), a veces la opción se llama <b>"Agregar a pantalla de inicio"</b> y crea un acceso directo: funciona igual.</li></ol>`)});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{try{idb=await abrirIdb();await cargarTodo();navigator.storage?.persist?.().catch(()=>{})}catch(e){aviso('Este navegador no permite guardar datos. Abrí la app en Chrome.')}
  try{const b=JSON.parse(localStorage.getItem('argentos-borrador')||'null');if(b?.ot){ot=Object.assign(blankOT(),b.ot);tab=b.tab||'inicio'}}catch(e){}
