@@ -1,5 +1,7 @@
 name: Probar en Android y Windows
 on:
+  push:
+    paths: ['.github/workflows/probar-apk.yml']
   workflow_run:
     workflows: ['Armar la app para Android']
     types: [completed]
