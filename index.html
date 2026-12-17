@@ -1772,11 +1772,13 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
     ot = blankOT();
     pintarOT2();
     $("#sug").innerHTML = "";
+    ir2("ot");
     snap2();
   });
   $("#bEjemplo").addEventListener("click", () => {
     ot = Object.assign(blankOT(), { cliente: { nombre: "Juan P\xE9rez (ejemplo)", tel: "388 4000000", wa: "388 4000000", email: "", docTipo: "99", doc: "" }, veh: { dominio: "AB123CD", marca: "Volkswagen", modelo: "Gol Trend 1.6", anio: "2017", chasis: "", motor: "" }, km: "61200", combustible: "Medio tanque", rubros: ["Mec\xE1nica ligera", "Tren delantero"], sintomas: "Ruido en el tren delantero al pasar lomos de burro. Testigo de motor encendido de a ratos.", diagMec: "Bieletas de la barra estabilizadora con juego. Bujes de parrilla agrietados.", scanner: [{ cod: "P0171", desc: "Mezcla pobre, banco 1", estado: "Activo" }], repuestos: [{ desc: "Bieleta de barra estabilizadora", cod: "", cant: "2", precio: "18500", stockId: "" }, { desc: "Buje de parrilla", cod: "", cant: "2", precio: "9800", stockId: "" }], insumos: [{ tipo: "Lubricantes", desc: "Aceite 10W40 semisint\xE9tico 4 litros", cant: "1", precio: "32000", stockId: "" }, { tipo: "Filtros", desc: "Filtro de aceite", cant: "1", precio: "8500", stockId: "" }], mo: [{ desc: "Cambio de bieletas y bujes de parrilla", horas: "2.5" }, { desc: "Cambio de aceite y filtro", horas: "0.5" }], valorHora: cfg().valorHora || "25000" });
     pintarOT2();
+    ir2("ot");
     aviso2('Ejemplo cargado con datos inventados. No se guarda hasta que toques "Guardar orden".');
     snap2();
   });
@@ -2159,13 +2161,16 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
     const js = JSON.stringify(d);
     let h;
     try {
-      let b;
+      let b = null;
       if (window.CompressionStream) {
-        const st = new Blob([js]).stream().pipeThrough(new CompressionStream("deflate-raw"));
-        b = new Uint8Array(await new Response(st).arrayBuffer());
-      } else {
-        b = (await cargarPako()).deflateRaw(new TextEncoder().encode(js));
+        try {
+          const st = new Blob([js]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+          b = new Uint8Array(await new Response(st).arrayBuffer());
+        } catch (e) {
+          b = null;
+        }
       }
+      if (!b) b = (await cargarPako()).deflateRaw(new TextEncoder().encode(js));
       let bin = "";
       b.forEach((x) => bin += String.fromCharCode(x));
       h = "z" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
