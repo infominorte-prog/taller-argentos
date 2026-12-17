@@ -1,5 +1,5 @@
 # Instala la APK tocando la pantalla del instalador, como lo haría una persona
-import subprocess, time, re, sys
+import subprocess, time, re, sys, html
 def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True).stdout
 log = open(sys.argv[1], 'a')
 def L(t): log.write(t + '\n'); log.flush()
@@ -11,7 +11,7 @@ for paso in range(30):
     time.sleep(6)
     sh('adb shell uiautomator dump /sdcard/ui.xml')
     xml = sh('adb shell cat /sdcard/ui.xml')
-    textos = [t for t in re.findall(r'text="([^"]+)"', xml) if t.strip()]
+    textos = [html.unescape(t) for t in re.findall(r'text="([^"]+)"', xml) if t.strip()]
     L('PANTALLA %d: %s' % (paso, ' | '.join(textos[:25])))
     sh('adb exec-out screencap -p > instalar-%02d.png' % paso)
     if any(re.search(r'^App installed|Aplicación instalada', t, re.I) for t in textos):
@@ -20,9 +20,10 @@ for paso in range(30):
         L('RESULTADO: NO SE INSTALÓ'); break
     tocado = False
     for b in botones:
-        m = re.search(r'text="%s"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(b), xml)
+        be = re.escape(html.escape(b, quote=True))
+        m = re.search(r'text="%s"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % be, xml, re.I)
         if not m:
-            m = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*?text="%s"' % re.escape(b), xml)
+            m = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*?text="%s"' % be, xml, re.I)
         if m:
             x = (int(m.group(1)) + int(m.group(3))) // 2; y = (int(m.group(2)) + int(m.group(4))) // 2
             sh('adb shell input tap %d %d' % (x, y)); L('  toqué: ' + b); tocado = True
