@@ -1,4 +1,4 @@
-# prueba v3
+# prueba v4
 name: Probar en Android y Windows
 on:
   push:
@@ -70,6 +70,33 @@ jobs:
           path: |
             api*.txt
             api*.png
+  como-tu-celular:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -sL -o app.apk https://github.com/${{ github.repository }}/releases/download/apk/TallerArgentos.apk
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis_playstore
+          arch: x86_64
+          ram-size: 2048M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: |
+            echo "== Android 13 con Play Store y Play Protect, 2 GB, instalación tocando la pantalla ==" > usuario.txt
+            sleep 30
+            python3 .github/instalar-como-usuario.py usuario.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: usuario
+          path: |
+            usuario.txt
+            instalar-*.png
   windows:
     runs-on: windows-latest
     steps:
@@ -118,7 +145,7 @@ jobs:
             windows.txt
             windows-*.png
   publicar:
-    needs: [android, windows]
+    needs: [android, windows, como-tu-celular]
     if: always()
     runs-on: ubuntu-latest
     steps:
