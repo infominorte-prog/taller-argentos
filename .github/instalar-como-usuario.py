@@ -5,7 +5,7 @@ log = open(sys.argv[1], 'a')
 def L(t): log.write(t + '\n'); log.flush()
 URL = 'https://github.com/infominorte-prog/taller-argentos/releases/download/apk/TallerArgentos.apk'
 L(sh('adb shell am start -a android.intent.action.VIEW -d %s com.android.chrome' % URL))
-botones = ['Accept & continue', 'Use without an account', 'No thanks', 'No, thanks', 'Download anyway', 'Download', 'Keep', 'Open', 'Install anyway', 'INSTALL ANYWAY', 'Instalar de todas formas', 'Install', 'INSTALL', 'Instalar', 'Update', 'Continue', 'CONTINUE', 'Settings', 'SETTINGS', 'Allow from this source', 'OK', 'Got it', 'Scan app', 'Done', 'DONE', 'Open', 'OPEN']
+botones = ['Accept & continue', 'Use without an account', 'No thanks', 'No, thanks', 'Download anyway', 'Download', 'Keep', 'Open', 'Install anyway', 'INSTALL ANYWAY', 'Instalar de todas formas', 'Install', 'INSTALL', 'Instalar', 'Update', 'Continue', 'CONTINUE', 'Settings', 'SETTINGS', 'OK', 'Got it', 'Scan app', 'Done', 'DONE', 'Open', 'OPEN']
 vistos = []
 for paso in range(30):
     time.sleep(6)
@@ -18,6 +18,11 @@ for paso in range(30):
         L('RESULTADO: INSTALADA'); break
     if any(re.search(r"not installed|No se instaló|wasn.t installed|blocked|bloquead", t, re.I) for t in textos):
         L('RESULTADO: NO SE INSTALÓ'); break
+    if any(t == 'Allow from this source' for t in textos):
+        if 'checked="true"' not in ''.join(re.findall(r'<node[^>]*class="android.widget.Switch"[^>]*>', xml)):
+            m3 = re.search(r'<node[^>]*class="android.widget.Switch"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+            if m3: sh('adb shell input tap %d %d' % ((int(m3.group(1))+int(m3.group(3)))//2, (int(m3.group(2))+int(m3.group(4)))//2)); L('  activé el permiso'); time.sleep(2)
+        sh('adb shell input keyevent KEYCODE_BACK'); L('  volví al instalador'); continue
     tocado = False
     for b in botones:
         be = re.escape(html.escape(b, quote=True))
@@ -27,11 +32,6 @@ for paso in range(30):
         if m:
             x = (int(m.group(1)) + int(m.group(3))) // 2; y = (int(m.group(2)) + int(m.group(4))) // 2
             sh('adb shell input tap %d %d' % (x, y)); L('  toqué: ' + b); tocado = True
-            if b in ('Settings', 'SETTINGS'):
-                time.sleep(4); sh('adb shell uiautomator dump /sdcard/ui.xml'); x2 = sh('adb shell cat /sdcard/ui.xml')
-                m2 = re.search(r'class="android.widget.Switch"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x2)
-                if m2: sh('adb shell input tap %d %d' % ((int(m2.group(1))+int(m2.group(3)))//2, (int(m2.group(2))+int(m2.group(4)))//2)); L('  activé el permiso')
-                time.sleep(2); sh('adb shell input keyevent KEYCODE_BACK')
             break
     if not tocado:
         L('  sin botones conocidos')
