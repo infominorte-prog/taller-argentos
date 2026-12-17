@@ -4,10 +4,27 @@ android {
     compileSdk 34
     defaultConfig {
         applicationId 'ar.taller.argentos'
-        minSdk 21
+        minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KS_FILE') ?: 'none.jks')
+            storePassword System.getenv('KS_PASS')
+            keyAlias 'argentos'
+            keyPassword System.getenv('KS_PASS')
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
     }
 }
 dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
