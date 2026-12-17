@@ -22,7 +22,9 @@ jobs:
           - {api: 34, arch: x86_64, target: google_apis, nombre: 'Android 14'}
           - {api: 35, arch: x86_64, target: google_apis, nombre: 'Android 15'}
     steps:
+      - uses: actions/checkout@v4
       - run: curl -sL -o app.apk https://github.com/${{ github.repository }}/releases/download/apk/TallerArgentos.apk
+      - run: npm i ws@8.18.0 --no-save >/dev/null 2>&1
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -37,7 +39,7 @@ jobs:
           echo "Chrome:" >> $O.txt; adb shell dumpsys package com.android.chrome | grep versionName >> $O.txt 2>&1 || echo "sin Chrome" >> $O.txt
           echo "WebView:" >> $O.txt; adb shell dumpsys package com.google.android.webview | grep versionName >> $O.txt 2>&1 || true
           adb shell dumpsys package com.android.webview | grep versionName >> $O.txt 2>&1 || true
-          adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line' || true
+          adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --enable-remote-debugging" > /data/local/tmp/chrome-command-line' || true
           adb shell am set-debug-app --persistent com.android.chrome || true
           adb shell am force-stop com.android.chrome || true
           adb logcat -c || true
@@ -49,6 +51,8 @@ jobs:
           adb shell am start -a android.intent.action.VIEW -d "https://infominorte-prog.github.io/taller-argentos/" >> $O.txt 2>&1 || true
           sleep 45
           adb exec-out screencap -p > $O-navegador.png || true
+          adb forward tcp:9222 localabstract:chrome_devtools_remote || true
+          node .github/prueba-cdp.js $O-uso.png >> $O.txt 2>&1 || echo "no se pudo hacer la prueba de uso" >> $O.txt
           SH
           chmod +x probar.sh
       - uses: reactivecircus/android-emulator-runner@v2

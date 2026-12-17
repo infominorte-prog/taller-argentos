@@ -2856,7 +2856,7 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
   });
   let borrador;
   let instalar = null;
-  const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone || /; wv\)/.test(navigator.userAgent) || String(document.referrer).startsWith("android-app://");
   if (!instalada()) $("#bInstalar").classList.remove("hide");
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
