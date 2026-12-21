@@ -467,7 +467,7 @@ tr.bajo td{background:var(--ld7)}
    <label>Tema<select id="c-tema"><option value="auto">Automático, según el celular</option><option value="claro">Claro: fondo blanco</option><option value="oscuro">Oscuro: fondo negro</option></select></label>
   </div></div>
  </div>
- <button type="button" class="pri" id="c-save">Guardar datos del taller</button>
+ <p class="note">Los cambios se guardan solos.</p><button type="button" class="pri" id="c-save">Guardar datos del taller</button>
 </section>
 </main>
 </div>
@@ -1640,6 +1640,10 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
     await put("config", "taller", __spreadProps(__spreadValues({}, cfg()), { logo: null }));
     if (old == null ? void 0 : old.id) delFile(old.id);
   });
+  $("#tab-cfg").addEventListener("change", (e) => {
+    if (e.target.type === "file" || !e.target.id || !e.target.id.startsWith("c-")) return;
+    $("#c-save").click();
+  });
   $("#c-gemProbar").addEventListener("click", async () => {
     const k = $("#c-gem").value.trim();
     const o = $("#c-gemRes");
@@ -1647,9 +1651,10 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       o.textContent = "Peg\xE1 la clave primero.";
       return;
     }
+    await put("config", "taller", __spreadProps(__spreadValues({}, cfg()), { gemini: k }));
     o.textContent = "Probando con una Coca-Cola de 500 ml\u2026";
     const r = await buscarConGemini("7790895000782", k);
-    o.textContent = r ? "Funciona. Gemini encontr\xF3: " + armarDescWeb2(r) + (r.marca ? " (marca " + r.marca + ")" : "") + ". Toc\xE1 Guardar para dejarla puesta." : errGemini || "La clave respondi\xF3 pero no encontr\xF3 el producto de prueba. Guardala y prob\xE1 escaneando.";
+    o.textContent = r ? "Funciona. Gemini encontr\xF3: " + armarDescWeb2(r) + (r.marca ? " (marca " + r.marca + ")" : "") + ". Ya qued\xF3 guardada." : errGemini || "La clave respondi\xF3 pero no encontr\xF3 el producto de prueba. Guardala y prob\xE1 escaneando.";
   });
   $("#c-save").addEventListener("click", async () => {
     const g = (id) => $(id).value.trim();
