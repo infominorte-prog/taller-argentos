@@ -1,5 +1,5 @@
 name: Probar el escáner de artículos
-# v4
+# v5
 on:
   push:
     paths: ['escaner/**', 'index.html', '.github/workflows/probar-escaner.yml', '.github/prueba-escaner*.js']
@@ -69,6 +69,7 @@ jobs:
           npm i playwright@1.48.2 > escaner-npm.log 2>&1 || true
           cat > w.js <<'JS'
           const { chromium } = require('playwright'); const fs = require('fs');
+          process.on('unhandledRejection', () => {}); process.on('uncaughtException', () => {});
           const EXPR = require('./.github/prueba-escaner-expr.js');
           (async () => { const out = [];
             for (const channel of ['msedge']) { try {
@@ -81,7 +82,7 @@ jobs:
               await dx.saveAs(`escaner-${channel}.xlsx`);
               await p.screenshot({ path: `escaner-${channel}.png`, fullPage: true });
               out.push(`== Windows ${channel} ==\n${r}\nCSV descargado:\n${fs.readFileSync(`escaner-${channel}.csv`, 'utf8')}`);
-              await b.close(); fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); } catch (e) { out.push(`== Windows ${channel} ==\nNO SE PUDO PROBAR: ${e.message}`) } }
+              fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); } catch (e) { out.push(`== Windows ${channel} ==\nNO SE PUDO PROBAR: ${e.message}`) } }
             for (const channel of ['msedge']) { try {
               const b = await chromium.launch({ channel }); const p = await b.newPage({ viewport: { width: 1366, height: 800 }, acceptDownloads: true });
               await p.goto('https://infominorte-prog.github.io/taller-argentos/?pruebalector=' + Date.now(), { waitUntil: 'networkidle' });
@@ -90,8 +91,8 @@ jobs:
               await dl.saveAs('escaner-taller.csv');
               await p.screenshot({ path: 'escaner-taller-windows.png', fullPage: true });
               out.push(`== Windows ${channel}, app del taller ==\n${r}\nArchivo descargado:\n${fs.readFileSync('escaner-taller.csv', 'utf8')}`);
-              await b.close(); } catch (e) { out.push(`== Windows app del taller ==\nNO SE PUDO PROBAR: ${e.message}`) } }
-            fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); })();
+              } catch (e) { out.push(`== Windows app del taller ==\nNO SE PUDO PROBAR: ${e.message}`) } }
+            fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); process.exit(0); })();
           JS
           node w.js > escaner-windows-log.txt 2>&1 || true
           ls >> escaner-windows-log.txt
