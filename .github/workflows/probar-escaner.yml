@@ -1,5 +1,5 @@
 name: Probar el escáner de artículos
-# v8
+# v9
 on:
   push:
     paths: ['escaner/**', 'index.html', '.github/workflows/probar-escaner.yml', '.github/prueba-escaner*.js']

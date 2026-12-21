@@ -955,6 +955,9 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       else d = d + " " + cn;
     }
     return d.replace(/\s+/g, " ").slice(0, 200);
+  }, resultadoGemini2 = function(o, fuente) {
+    if (!o || !o.encontrado || !o.descripcion) return null;
+    return { desc: String(o.descripcion), marca: String(o.marca || ""), cant: String(o.presentacion || ""), rubro: String(o.rubro || ""), unidad: String(o.unidad || ""), fuente };
   }, linksWeb2 = function(c) {
     return `<a href="https://www.google.com/search?q=${encodeURIComponent(c)}" target="_blank" rel="noopener">Google</a> \xB7 <a href="https://listado.mercadolibre.com.ar/${encodeURIComponent(c)}" target="_blank" rel="noopener">Mercado Libre</a>`;
   }, completarDesdeWeb2 = function(c) {
@@ -1452,7 +1455,7 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       }
     }, 400);
   };
-  var abrirIdb = abrirIdb2, aviso = aviso2, toast = toast2, compilar = compilar2, sugerirEn = sugerirEn2, cerrarSug = cerrarSug2, pintarLista = pintarLista2, pintarMembrete = pintarMembrete2, pintarCfg = pintarCfg2, refresh = refresh2, filaRep = filaRep2, filaIns = filaIns2, filaMo = filaMo2, filaScan = filaScan2, filaChk = filaChk2, tabla = tabla2, calc = calc2, pintarFotos = pintarFotos2, pintarRubros = pintarRubros2, pintarOT = pintarOT2, pintarPrevias = pintarPrevias2, ponerStockEnFila = ponerStockEnFila2, buscarDominio = buscarDominio2, abrirOT = abrirOT2, estadoKm = estadoKm2, sugerir = sugerir2, abrirModal = abrirModal2, cerrarModal = cerrarModal2, items = items2, datosDoc = datosDoc2, textoResumen = textoResumen2, pintarHist = pintarHist2, pintarVeh = pintarVeh2, nuevaParaDominio = nuevaParaDominio2, pintarStock = pintarStock2, armarDescWeb = armarDescWeb2, linksWeb = linksWeb2, completarDesdeWeb = completarDesdeWeb2, filasAsistente = filasAsistente2, csvAsistente = csvAsistente2, fichaItem = fichaItem2, movItem = movItem2, svgQR = svgQR2, svgBarras = svgBarras2, imprimirEtiquetas = imprimirEtiquetas2, hidratarLogo = hidratarLogo2, buscarCodigo = buscarCodigo2, usarCodigo = usarCodigo2, cargarPdfjs = cargarPdfjs2, pintarBib = pintarBib2, estadoPago = estadoPago2, pintarPagos = pintarPagos2, pintarSaldo = pintarSaldo2, estadoVeh = estadoVeh2, textoAviso = textoAviso2, todosEstados = todosEstados2, pintarAlertas = pintarAlertas2, pintarTurnos = pintarTurnos2, nuevoTurno = nuevoTurno2, pintarServ = pintarServ2, fichaServ = fichaServ2, movsMes = movsMes2, pintarCaja = pintarCaja2, nuevoMov = nuevoMov2, pintarEmp = pintarEmp2, fichaEmp = fichaEmp2, fid = fid2, pintarPuntos = pintarPuntos2, pintarInicio = pintarInicio2, aplicarTema = aplicarTema2, ir = ir2, snap = snap2;
+  var abrirIdb = abrirIdb2, aviso = aviso2, toast = toast2, compilar = compilar2, sugerirEn = sugerirEn2, cerrarSug = cerrarSug2, pintarLista = pintarLista2, pintarMembrete = pintarMembrete2, pintarCfg = pintarCfg2, refresh = refresh2, filaRep = filaRep2, filaIns = filaIns2, filaMo = filaMo2, filaScan = filaScan2, filaChk = filaChk2, tabla = tabla2, calc = calc2, pintarFotos = pintarFotos2, pintarRubros = pintarRubros2, pintarOT = pintarOT2, pintarPrevias = pintarPrevias2, ponerStockEnFila = ponerStockEnFila2, buscarDominio = buscarDominio2, abrirOT = abrirOT2, estadoKm = estadoKm2, sugerir = sugerir2, abrirModal = abrirModal2, cerrarModal = cerrarModal2, items = items2, datosDoc = datosDoc2, textoResumen = textoResumen2, pintarHist = pintarHist2, pintarVeh = pintarVeh2, nuevaParaDominio = nuevaParaDominio2, pintarStock = pintarStock2, armarDescWeb = armarDescWeb2, resultadoGemini = resultadoGemini2, linksWeb = linksWeb2, completarDesdeWeb = completarDesdeWeb2, filasAsistente = filasAsistente2, csvAsistente = csvAsistente2, fichaItem = fichaItem2, movItem = movItem2, svgQR = svgQR2, svgBarras = svgBarras2, imprimirEtiquetas = imprimirEtiquetas2, hidratarLogo = hidratarLogo2, buscarCodigo = buscarCodigo2, usarCodigo = usarCodigo2, cargarPdfjs = cargarPdfjs2, pintarBib = pintarBib2, estadoPago = estadoPago2, pintarPagos = pintarPagos2, pintarSaldo = pintarSaldo2, estadoVeh = estadoVeh2, textoAviso = textoAviso2, todosEstados = todosEstados2, pintarAlertas = pintarAlertas2, pintarTurnos = pintarTurnos2, nuevoTurno = nuevoTurno2, pintarServ = pintarServ2, fichaServ = fichaServ2, movsMes = movsMes2, pintarCaja = pintarCaja2, nuevoMov = nuevoMov2, pintarEmp = pintarEmp2, fichaEmp = fichaEmp2, fid = fid2, pintarPuntos = pintarPuntos2, pintarInicio = pintarInicio2, aplicarTema = aplicarTema2, ir = ir2, snap = snap2;
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const esc = (v) => String(v != null ? v : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const num = (v) => {
@@ -1652,9 +1655,9 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       return;
     }
     await put("config", "taller", __spreadProps(__spreadValues({}, cfg()), { gemini: k }));
-    o.textContent = "Probando con una Coca-Cola de 500 ml\u2026";
+    o.textContent = "Probando con una Coca-Cola de 500 ml\u2026 (puede tardar hasta un minuto)";
     const r = await buscarConGemini("7790895000782", k);
-    o.textContent = r ? "Funciona. Gemini encontr\xF3: " + armarDescWeb2(r) + (r.marca ? " (marca " + r.marca + ")" : "") + ". Ya qued\xF3 guardada." : errGemini || "La clave respondi\xF3 pero no encontr\xF3 el producto de prueba. Guardala y prob\xE1 escaneando.";
+    o.textContent = r ? "Funciona. Gemini encontr\xF3: " + armarDescWeb2(r) + (r.marca ? " (marca " + r.marca + ")" : "") + ". Ya qued\xF3 guardada." : errGemini || "La clave est\xE1 bien y qued\xF3 guardada, pero Gemini no encontr\xF3 el producto de prueba.";
   });
   $("#c-save").addEventListener("click", async () => {
     const g = (id) => $(id).value.trim();
@@ -2158,58 +2161,80 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
     }
   }
   const WEB_OFF = [["https://world.openfoodfacts.org", "Open Food Facts"], ["https://world.openproductsfacts.org", "Open Products Facts"], ["https://world.openbeautyfacts.org", "Open Beauty Facts"], ["https://world.openpetfoodfacts.org", "Open Pet Food Facts"]];
-  let errGemini = "";
+  let errGemini = "", sinBusquedaGoogle = false;
+  const PEDIDO_JSON = 'Respond\xE9 SOLO con un objeto JSON, sin ning\xFAn texto antes ni despu\xE9s, con esta forma: {"encontrado":true,"descripcion":"nombre del producto, sin la marca y sin la presentaci\xF3n","marca":"marca","presentacion":"contenido o medida, por ejemplo 4 litros, 1 kilo, 12 V 55 W, juego x 4","rubro":"rubro, por ejemplo Lubricantes, Filtros, Frenos, Encendido, Limpieza","unidad":"una de estas: Unidad, Litro, Metro, Kilo, Juego, Par, Caja"}. Si no encontr\xE1s ning\xFAn producto con ese c\xF3digo exacto respond\xE9 {"encontrado":false}. No inventes datos.';
+  async function llamarGemini(k, mod, prompt, tool) {
+    const ac = window.AbortController ? new AbortController() : null;
+    const t = setTimeout(() => ac && ac.abort(), 6e4);
+    try {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + mod + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": k }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool], generationConfig: { temperature: 0 } }), signal: ac ? ac.signal : void 0 });
+      if (!r.ok) {
+        let m = "";
+        try {
+          const e = await r.json();
+          m = e.error && [e.error.status, e.error.message].filter(Boolean).join(" ") || "";
+        } catch (_) {
+        }
+        return { err: r.status + " " + m, status: r.status, m };
+      }
+      const j = await r.json();
+      const txt = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map((x) => x.text || "").join("");
+      const mm = txt.match(/\{[\s\S]*\}/);
+      if (!mm) return { err: "sin datos", vacio: true };
+      try {
+        return { o: JSON.parse(mm[0]) };
+      } catch (_) {
+        return { err: "ilegible", vacio: true };
+      }
+    } catch (e) {
+      return { err: e && e.name === "AbortError" ? "tard\xF3 demasiado" : "sin conexi\xF3n", red: true };
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  const claveMala = (r) => r.status === 401 || (r.status === 400 || r.status === 403) && /API_KEY|api key/i.test(r.m || "");
+  const sinCupo = (r) => /429|RESOURCE_EXHAUSTED|quota|billing|FAILED_PRECONDITION|grounding|not available|not supported/i.test(r.err || "");
   async function buscarConGemini(c, clave) {
     const k = String(clave || cfg().gemini || "").trim();
     if (!k || !navigator.onLine) return null;
     errGemini = "";
-    const prompt = "Busc\xE1 en Google el c\xF3digo de barras EAN " + c + '. Es un producto que se vende en Argentina: puede ser un repuesto o insumo automotor, un lubricante, una herramienta, un art\xEDculo de ferreter\xEDa o de almac\xE9n. Fijate en Mercado Libre, tiendas, distribuidores y fabricantes que muestren exactamente ese c\xF3digo. Respond\xE9 SOLO con un objeto JSON, sin ning\xFAn texto antes ni despu\xE9s, con esta forma: {"encontrado":true,"descripcion":"nombre del producto, sin la marca y sin la presentaci\xF3n","marca":"marca","presentacion":"contenido o medida, por ejemplo 4 litros, 1 kilo, 12 V 55 W, juego x 4","rubro":"rubro, por ejemplo Lubricantes, Filtros, Frenos, Encendido, Limpieza","unidad":"una de estas: Unidad, Litro, Metro, Kilo, Juego, Par, Caja"}. Si no encontr\xE1s ning\xFAn resultado con ese c\xF3digo exacto respond\xE9 {"encontrado":false}. No inventes datos.';
     const errs = [];
-    for (const mod of ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"]) {
-      const ac = window.AbortController ? new AbortController() : null;
-      const t = setTimeout(() => ac && ac.abort(), 45e3);
-      try {
-        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + mod + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": k }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } }), signal: ac ? ac.signal : void 0 });
-        if (!r.ok) {
-          let m = "";
-          try {
-            const e = await r.json();
-            m = e.error && [e.error.status, e.error.message].filter(Boolean).join(" ") || "";
-          } catch (_) {
-          }
-          if (r.status === 400 && /API_KEY|api key/i.test(m) || r.status === 401 || r.status === 403 && /PERMISSION|API_KEY|api key/i.test(m)) {
-            errGemini = "La clave de Gemini no es v\xE1lida. Revisala en Datos del taller.";
-            return null;
-          }
-          errs.push(r.status + " " + m);
-          continue;
+    const MODELOS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+    if (!sinBusquedaGoogle) {
+      let todosSinCupo = true;
+      for (const mod of MODELOS) {
+        const r = await llamarGemini(k, mod, "Busc\xE1 en Google el c\xF3digo de barras EAN " + c + ". Es un producto que se vende en Argentina: puede ser un repuesto o insumo automotor, un lubricante, una herramienta, un art\xEDculo de ferreter\xEDa o de almac\xE9n. Fijate en Mercado Libre, tiendas, distribuidores y fabricantes que muestren exactamente ese c\xF3digo. " + PEDIDO_JSON, { google_search: {} });
+        if (r.o) return resultadoGemini2(r.o, "Google (v\xEDa Gemini)");
+        if (claveMala(r)) {
+          errGemini = "La clave de Gemini no es v\xE1lida. Revisala en Datos del taller.";
+          return null;
         }
-        const j = await r.json();
-        const txt = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map((x) => x.text || "").join("");
-        const mm = txt.match(/\{[\s\S]*\}/);
-        if (!mm) {
-          errs.push("sin datos");
-          continue;
+        if (r.red) {
+          errGemini = "No se pudo conectar con Gemini. Revis\xE1 internet.";
+          return null;
         }
-        let o;
-        try {
-          o = JSON.parse(mm[0]);
-        } catch (_) {
-          errs.push("ilegible");
-          continue;
-        }
-        if (!o.encontrado || !o.descripcion) return null;
-        return { desc: String(o.descripcion), marca: String(o.marca || ""), cant: String(o.presentacion || ""), rubro: String(o.rubro || ""), unidad: String(o.unidad || ""), fuente: "Google (v\xEDa Gemini)" };
-      } catch (e) {
-        errs.push(e && e.name === "AbortError" ? "tard\xF3 demasiado" : "sin conexi\xF3n");
-      } finally {
-        clearTimeout(t);
+        errs.push(mod + ": " + r.err);
+        if (r.status !== 404 && !sinCupo(r)) todosSinCupo = false;
       }
+      if (todosSinCupo) sinBusquedaGoogle = true;
     }
-    const todo = errs.join(" | ");
-    if (/429|RESOURCE_EXHAUSTED|quota|billing|FAILED_PRECONDITION|grounding|not available/i.test(todo) && !/^(sin datos|ilegible)/.test(todo)) errGemini = "La clave funciona, pero en el plan gratis Gemini no puede buscar en Google: hay que activar la facturaci\xF3n en aistudio.google.com (incluye 5000 b\xFAsquedas gratis por mes).";
-    else if (/sin conexión|tardó/.test(todo) && errs.every((x) => /sin conexión|tardó/.test(x))) errGemini = "No se pudo conectar con Gemini. Revis\xE1 internet.";
-    else if (errs.length) errGemini = "Gemini no pudo buscar (" + todo.slice(0, 300) + ")";
+    const q = encodeURIComponent(c);
+    const urls2 = ["https://listado.mercadolibre.com.ar/" + q, "https://html.duckduckgo.com/html/?q=" + q, "https://www.bing.com/search?q=" + q + "&cc=ar", "https://www.google.com/search?q=" + q];
+    for (const mod of MODELOS) {
+      const r = await llamarGemini(k, mod, "Le\xE9 estas p\xE1ginas de resultados de b\xFAsqueda del c\xF3digo de barras EAN " + c + ":\n" + urls2.join("\n") + "\nEs un producto que se vende en Argentina: puede ser un repuesto o insumo automotor, un lubricante, una herramienta, un art\xEDculo de ferreter\xEDa o de almac\xE9n. Us\xE1 solo productos que en esas p\xE1ginas aparezcan con ese c\xF3digo. " + PEDIDO_JSON, { url_context: {} });
+      if (r.o) return resultadoGemini2(r.o, "Internet (v\xEDa Gemini)");
+      if (claveMala(r)) {
+        errGemini = "La clave de Gemini no es v\xE1lida. Revisala en Datos del taller.";
+        return null;
+      }
+      if (r.red) {
+        errGemini = "No se pudo conectar con Gemini. Revis\xE1 internet.";
+        return null;
+      }
+      errs.push(mod + " (p\xE1ginas): " + r.err);
+      if (r.status !== 404 && !r.vacio && !sinCupo(r)) break;
+    }
+    errGemini = "Gemini no pudo leer los resultados (" + errs.slice(-2).join(" | ").slice(0, 300) + ")";
     return null;
   }
   async function buscarProductoWeb(c) {
