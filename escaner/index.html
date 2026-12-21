@@ -94,7 +94,7 @@ tr.falta td{background:var(--nuevo)}
  </details>
 
  <div class="acts">
-  <button type="button" class="pri" id="bCsv">Descargar CSV para Asistente</button>
+  <button type="button" id="bReb">Volver a buscar los no encontrados</button> <button type="button" class="pri" id="bCsv">Descargar CSV para Asistente</button>
   <button type="button" id="bCopiar">Copiar para pegar en Asistente</button>
   <button type="button" id="bXlsx">Descargar planilla de Excel</button>
   <button type="button" id="bVaciar">Vaciar el listado</button>
@@ -380,7 +380,7 @@ var _a;
     guardarLS("esc-memoria", memoria);
   };
   let ac = null;
-  async function getJSON(url, ms = 8e3) {
+  async function getJSON(url, ms = 12e3) {
     const c = window.AbortController ? new AbortController() : null;
     const t = setTimeout(() => c && c.abort(), ms);
     try {
@@ -414,9 +414,14 @@ var _a;
   ];
   async function buscarEnInternet(c) {
     if (!navigator.onLine) return null;
-    const off4 = FUENTES.slice(0, 4).map(([n, f]) => f(c).then((r2) => r2 ? __spreadProps(__spreadValues({}, r2), { fuente: n }) : null));
-    const rs = await Promise.all(off4);
+    const ronda = () => Promise.all(FUENTES.slice(0, 4).map(([n, f]) => f(c).then((r2) => r2 ? __spreadProps(__spreadValues({}, r2), { fuente: n }) : null)));
+    let rs = await ronda();
     let r = rs.find(Boolean);
+    if (!r) {
+      await new Promise((z) => setTimeout(z, 1500));
+      rs = await ronda();
+      r = rs.find(Boolean);
+    }
     if (!r) {
       const u = await FUENTES[4][1](c);
       if (u) r = __spreadProps(__spreadValues({}, u), { fuente: "UPCitemdb" });
@@ -558,6 +563,28 @@ var _a;
     v = String(v != null ? v : "");
     return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   };
+  $("#bReb").addEventListener("click", () => {
+    const fal = lista.filter((x) => !x.descripcion && (x.fuente === "No encontrado" || x.fuente === "Sin internet"));
+    if (!fal.length) {
+      toast2("No hay art\xEDculos sin descripci\xF3n para buscar");
+      return;
+    }
+    estado2(`Buscando de nuevo ${fal.length} art\xEDculo(s)\u2026`);
+    fal.forEach((x) => {
+      x.fuente = "Buscando\u2026";
+      pintarFila2(x);
+      cola = cola.then(async () => {
+        const r = await buscarEnInternet(x.barras);
+        if (r && !x.descripcion) {
+          x.descripcion = r.desc;
+          x.fuente = r.fuente;
+        } else if (!r) x.fuente = navigator.onLine ? "No encontrado" : "Sin internet";
+        guardar();
+        pintarFila2(x);
+      });
+    });
+    cola.then(() => estado2("B\xFAsqueda terminada."));
+  });
   $("#bCsv").addEventListener("click", () => {
     const { h, datos } = filasExport2();
     if (!datos.length) {

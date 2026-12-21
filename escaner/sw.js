@@ -1,16 +1,6 @@
-const V = "escaner-v1";
-const ARCHIVOS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "lib/xlsx.mini.min.js"];
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(V).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
-});
-self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("escaner-") && x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim()));
-});
-self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => {
-    const c = r.clone();
-    caches.open(V).then((x) => x.put(e.request, c));
-    return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
-});
+const V='escaner-v3';
+const ARCHIVOS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','lib/xlsx.mini.min.js'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(ARCHIVOS)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('escaner-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+ e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(V).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})))});

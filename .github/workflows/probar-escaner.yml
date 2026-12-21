@@ -1,5 +1,5 @@
 name: Probar el escáner de artículos
-# v2
+# v3
 on:
   push:
     paths: ['escaner/**', '.github/workflows/probar-escaner.yml', '.github/prueba-escaner*.js']
@@ -76,11 +76,14 @@ jobs:
               await dx.saveAs(`escaner-${channel}.xlsx`);
               await p.screenshot({ path: `escaner-${channel}.png`, fullPage: true });
               out.push(`== Windows ${channel} ==\n${r}\nCSV descargado:\n${fs.readFileSync(`escaner-${channel}.csv`, 'utf8')}`);
-              await b.close(); } catch (e) { out.push(`== Windows ${channel} ==\nNO SE PUDO PROBAR: ${e.message}`) } }
+              await b.close(); fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); } catch (e) { out.push(`== Windows ${channel} ==\nNO SE PUDO PROBAR: ${e.message}`) } }
             fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); })();
           JS
           node w.js > escaner-windows-log.txt 2>&1 || true
           ls >> escaner-windows-log.txt
+      - shell: bash
+        if: always()
+        run: '[ -f escaner-windows.txt ] || cp escaner-windows-log.txt escaner-windows.txt'
       - uses: actions/upload-artifact@v4
         with:
           name: esc-windows
