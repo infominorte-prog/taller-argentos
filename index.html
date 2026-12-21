@@ -1011,10 +1011,18 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
   <label style="grid-column:1/-1">Notas<input id="i-notas" value="${esc(s.notas || "")}"></label>
  </div>
  <datalist id="dlTipos">${[.../* @__PURE__ */ new Set([...TIPOS_INS, "Tren delantero", "Frenos", "Encendido", "Inyecci\xF3n", "Distribuci\xF3n", "Suspensi\xF3n", "Embrague", "Refrigeraci\xF3n", "El\xE9ctrico", ...[...C.stock.values()].map((x) => x.tipo).filter(Boolean)])].map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
- <p class="note" id="i-web"></p><p class="note">Precio sugerido con ${esc(c.margen || 0)} % de ganancia: <b id="i-sugp"></b> <button type="button" class="lnk" id="i-usar">Usar este precio</button></p>
+ <p class="note"><button type="button" class="lnk" id="i-buscar">Buscar los datos en internet con el c\xF3digo de barras</button> <span id="i-web"></span></p><p class="note">Precio sugerido con ${esc(c.margen || 0)} % de ganancia: <b id="i-sugp"></b> <button type="button" class="lnk" id="i-usar">Usar este precio</button></p>
  <div class="acts" style="margin-top:10px"><button type="button" class="pri" id="i-save">Guardar art\xEDculo</button>${id ? `<button type="button" id="i-mov">Entrada o salida</button><button type="button" id="i-etq">Imprimir etiqueta</button><button type="button" id="i-del">Eliminar</button>` : ""}</div>
  ${id ? `<h3 style="font-size:20px;margin:18px 0 6px">\xDAltimos movimientos</h3>${movs.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Motivo</th><th>Saldo</th></tr></thead><tbody>${movs.map((m) => `<tr><td>${esc(fechaTxt(m.fecha))}</td><td>${esc(m.tipo)}</td><td class="n">${esc(cant(m.cant))}</td><td>${esc(m.motivo)}</td><td class="n">${esc(cant(m.saldo))}</td></tr>`).join("")}</tbody></table></div>` : '<p class="note">Sin movimientos.</p>'}` : ""}`);
-    if (!id && s.codFab && !s.descripcion) completarDesdeWeb2(s.codFab);
+    if (s.codFab && !s.descripcion) completarDesdeWeb2(s.codFab);
+    $("#i-buscar").addEventListener("click", () => {
+      const c2 = $("#i-fab").value.trim();
+      if (!c2) {
+        toast2("Primero pon\xE9 el c\xF3digo de barras");
+        return;
+      }
+      completarDesdeWeb2(c2);
+    });
     const sp = () => {
       const v = num($("#i-costo").value) * (1 + num(c.margen) / 100);
       $("#i-sugp").textContent = money(v);
@@ -2299,6 +2307,27 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       if (x) {
         await moverStock(x.id, "Entrada", 1, "Carga con el lector");
         est("Sumado 1: " + (x.descripcion || c));
+        if (!x.descripcion && x.codFab) {
+          const id = x.id;
+          await put("stock", id, __spreadProps(__spreadValues({}, C.stock.get(id)), { buscando: true }));
+          est("Sumado 1. Buscando la descripci\xF3n de " + c + "\u2026");
+          buscarProductoWeb(x.codFab).then(async (r) => {
+            const y = C.stock.get(id);
+            if (!y) return;
+            const n = __spreadValues({}, y);
+            delete n.buscando;
+            if (r && !n.descripcion) {
+              n.descripcion = r.desc;
+              if (r.marca) n.marca = r.marca;
+              if (r.rubro && !n.tipo) n.tipo = r.rubro;
+              if (r.unidad) n.unidad = r.unidad;
+              n.origenDesc = r.fuente;
+              est("Encontrado en " + r.fuente + ": " + r.desc);
+            } else if (!r) est((errGemini ? errGemini + " " : "") + "No se encontr\xF3 " + c + " en internet: escrib\xED la descripci\xF3n.");
+            await put("stock", id, n);
+            if ($("#r-tab")) pintar();
+          });
+        }
       } else {
         const id = uid();
         x = { id, codigo: proxCodigo(), codFab: c, descripcion: "", categoria: $("#r-cat").value, tipo: "", marca: "", compat: "", ubicacion: "", unidad: "Unidad", costo: 0, precio: 0, minimo: 0, notas: "", cantidad: 0, buscando: true };
