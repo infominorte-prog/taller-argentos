@@ -2159,7 +2159,8 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
     if (!k || !navigator.onLine) return null;
     errGemini = "";
     const prompt = "Busc\xE1 en Google el c\xF3digo de barras EAN " + c + '. Es un producto que se vende en Argentina: puede ser un repuesto o insumo automotor, un lubricante, una herramienta, un art\xEDculo de ferreter\xEDa o de almac\xE9n. Fijate en Mercado Libre, tiendas, distribuidores y fabricantes que muestren exactamente ese c\xF3digo. Respond\xE9 SOLO con un objeto JSON, sin ning\xFAn texto antes ni despu\xE9s, con esta forma: {"encontrado":true,"descripcion":"nombre del producto, sin la marca y sin la presentaci\xF3n","marca":"marca","presentacion":"contenido o medida, por ejemplo 4 litros, 1 kilo, 12 V 55 W, juego x 4","rubro":"rubro, por ejemplo Lubricantes, Filtros, Frenos, Encendido, Limpieza","unidad":"una de estas: Unidad, Litro, Metro, Kilo, Juego, Par, Caja"}. Si no encontr\xE1s ning\xFAn resultado con ese c\xF3digo exacto respond\xE9 {"encontrado":false}. No inventes datos.';
-    for (const mod of ["gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
+    const errs = [];
+    for (const mod of ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"]) {
       const ac = window.AbortController ? new AbortController() : null;
       const t = setTimeout(() => ac && ac.abort(), 45e3);
       try {
@@ -2175,31 +2176,35 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
             errGemini = "La clave de Gemini no es v\xE1lida. Revisala en Datos del taller.";
             return null;
           }
-          errGemini = "Gemini respondi\xF3 con error " + r.status + (m ? " (" + m + ")" : "");
+          errs.push(r.status + " " + m);
           continue;
         }
         const j = await r.json();
         const txt = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map((x) => x.text || "").join("");
         const mm = txt.match(/\{[\s\S]*\}/);
         if (!mm) {
-          errGemini = "Gemini no devolvi\xF3 datos";
+          errs.push("sin datos");
           continue;
         }
         let o;
         try {
           o = JSON.parse(mm[0]);
         } catch (_) {
-          errGemini = "Gemini devolvi\xF3 datos ilegibles";
+          errs.push("ilegible");
           continue;
         }
         if (!o.encontrado || !o.descripcion) return null;
         return { desc: String(o.descripcion), marca: String(o.marca || ""), cant: String(o.presentacion || ""), rubro: String(o.rubro || ""), unidad: String(o.unidad || ""), fuente: "Google (v\xEDa Gemini)" };
       } catch (e) {
-        errGemini = e && e.name === "AbortError" ? "Gemini tard\xF3 demasiado" : "No se pudo conectar con Gemini";
+        errs.push(e && e.name === "AbortError" ? "tard\xF3 demasiado" : "sin conexi\xF3n");
       } finally {
         clearTimeout(t);
       }
     }
+    const todo = errs.join(" | ");
+    if (/429|RESOURCE_EXHAUSTED|quota|billing|FAILED_PRECONDITION|grounding|not available/i.test(todo) && !/^(sin datos|ilegible)/.test(todo)) errGemini = "La clave funciona, pero en el plan gratis Gemini no puede buscar en Google: hay que activar la facturaci\xF3n en aistudio.google.com (incluye 5000 b\xFAsquedas gratis por mes).";
+    else if (/sin conexión|tardó/.test(todo) && errs.every((x) => /sin conexión|tardó/.test(x))) errGemini = "No se pudo conectar con Gemini. Revis\xE1 internet.";
+    else if (errs.length) errGemini = "Gemini no pudo buscar (" + todo.slice(0, 300) + ")";
     return null;
   }
   async function buscarProductoWeb(c) {
