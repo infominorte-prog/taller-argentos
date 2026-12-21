@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escáner de artículos</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ld0:#ffffff;--ld1:#f2f2f2;--ld2:#cfcfcf;--ld3:#0a0a0a;--ld4:#555555;--ld5:#000000;--ld6:#ffffff;--ld7:#fff6d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ld0:#0d0d0d;--ld1:#1a1a1a;--ld2:#3a3a3a;--ld3:#f2f2f2;--ld4:#a8a8a8;--ld5:#ffffff;--ld6:#000000;--ld7:#3a3210}}
+:root[data-theme=dark]{--ld0:#0d0d0d;--ld1:#1a1a1a;--ld2:#3a3a3a;--ld3:#f2f2f2;--ld4:#a8a8a8;--ld5:#ffffff;--ld6:#000000;--ld7:#3a3210}
+
+:root{color-scheme:light dark;--bg:var(--ld0);--panel:var(--ld1);--line:var(--ld2);--ink:var(--ld3);--mute:var(--ld4);--pri:var(--ld5);--priink:var(--ld6);--nuevo:var(--ld7)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Roboto","Segoe UI",system-ui,sans-serif}
+h1,h2{font-family:"Roboto Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+button,.btn{cursor:pointer;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--panel);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
+button.pri{background:var(--pri);border-color:var(--pri);color:var(--priink);font-weight:700}
+button.lnk,a.lnk{border:0;background:none;padding:2px 4px;min-height:32px;text-decoration:underline;color:var(--ink);font-size:14px}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+label>input,label>select{margin-top:4px;color:var(--ink)}
+.hide{display:none!important}
+header{background:#000;color:#fff;padding:14px 16px}
+header h1{font-size:clamp(26px,5vw,40px);text-transform:uppercase;letter-spacing:1px}
+header p{margin:2px 0 0;font-size:14px;opacity:.85}
+main{max-width:1240px;margin:0 auto;padding:16px 16px 60px}
+.scan{border:2px solid var(--pri);border-radius:12px;padding:14px;margin-bottom:14px}
+.scan .fila{display:flex;gap:8px;flex-wrap:wrap}
+.scan input{flex:1 1 240px;font-size:24px;padding:12px 14px;font-family:ui-monospace,monospace;letter-spacing:1px}
+#estado{margin:10px 0 0;font-size:15px;min-height:24px}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin:0 0 14px}
+.kpis div{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.kpis span{display:block;font-size:13px;color:var(--mute)}
+.kpis b{font:700 28px "Roboto Condensed","Arial Narrow",sans-serif}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 14px}
+details summary{cursor:pointer;font-weight:700;min-height:28px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));margin-top:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td input,td select{padding:7px 8px}
+tr.falta td{background:var(--nuevo)}
+.cod{font-family:ui-monospace,monospace;font-weight:700;white-space:nowrap}
+.fuente{font-size:12px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:12px;border:1px solid var(--pri);white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--pri);color:var(--priink);padding:12px 18px;border-radius:8px;z-index:20;max-width:92vw;font-weight:600}
+#modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:12px;z-index:15}
+#modal .box{background:var(--bg);border-radius:10px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:18px;border:1px solid var(--line)}
+#modal video{width:100%;max-height:60vh;background:#000;border-radius:8px}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:0}.stack td.ancho{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Escáner de artículos</h1><p>Escaneá los códigos de barras, completá precios y bajá el listado para importar en Asistente Factura Electrónica.</p></header>
+<main>
+ <div class="scan">
+  <label for="cod" style="margin-bottom:6px">Escaneá con el lector o escribí el código y apretá Enter</label>
+  <div class="fila">
+   <input id="cod" autocomplete="off" inputmode="numeric" placeholder="Código de barras" autofocus>
+   <button type="button" class="pri" id="bAgregar">Agregar</button>
+   <button type="button" id="bCam">Cámara</button>
+   <button type="button" id="bTeclado" title="Ocultar o mostrar el teclado del celular">Ocultar teclado</button>
+  </div>
+  <p id="estado" role="status"></p>
+ </div>
+
+ <div class="kpis" id="kpis"></div>
+
+ <details id="opc">
+  <summary>Opciones del listado</summary>
+  <div class="grid">
+   <label>IVA por defecto<select id="o-iva"><option>21</option><option>10.5</option><option>27</option><option>Exento</option><option>No gravado</option></select></label>
+   <label>Unidad por defecto<select id="o-uni"><option>unidades</option><option>kilogramos</option><option>litros</option><option>metros</option><option>docenas</option><option>packs</option></select></label>
+   <label>Código del artículo<select id="o-codmodo"><option value="barras">El mismo código de barras</option><option value="numero">Numerar con prefijo</option></select></label>
+   <label>Prefijo y número inicial<input id="o-pref" value="ART-0001"></label>
+   <label>Nombre de la lista de precios<input id="o-lista1" value="Minorista"></label>
+   <label>Segunda lista de precios (opcional)<input id="o-lista2" placeholder="Mayorista"></label>
+   <label>Ganancia sobre el costo para sugerir precio (%)<input id="o-margen" inputmode="decimal" value="40"></label>
+   <label>Al escanear un código repetido<select id="o-rep"><option value="sumar">Sumar uno a la cantidad</option><option value="avisar">Solo avisar</option></select></label>
+  </div>
+  <div class="acts" style="margin-top:12px">
+   <label class="btn" style="color:var(--ink);font-size:16px;position:relative">Cargar mi listado actual de Asistente (CSV)<input type="file" id="o-imp" accept=".csv,text/csv" style="position:absolute;inset:0;opacity:0"></label>
+  </div>
+  <p class="note" id="o-info">Si cargás el listado que exportás desde Asistente ("Más opciones" → "Exportar este listado"), al escanear un producto que ya tenés se completa solo con tu descripción y tus precios.</p>
+ </details>
+
+ <div class="acts">
+  <button type="button" class="pri" id="bCsv">Descargar CSV para Asistente</button>
+  <button type="button" id="bCopiar">Copiar para pegar en Asistente</button>
+  <button type="button" id="bXlsx">Descargar planilla de Excel</button>
+  <button type="button" id="bVaciar">Vaciar el listado</button>
+ </div>
+ <input type="search" id="filtro" placeholder="Buscar en el listado" style="margin-bottom:10px">
+ <div class="scroll"><table class="stack" id="tabla"></table></div>
+ <p class="note">Las descripciones se buscan en bases públicas de productos (Open Food Facts y similares, y UPCitemdb). Muchos repuestos y productos argentinos no figuran: en ese caso la fila queda marcada y podés buscarla con un toque en Google o Mercado Libre y escribirla una sola vez; la app la recuerda para la próxima.</p>
+</main>
+<div id="toast" class="hide" role="status"></div>
+<div id="modal" class="hide" role="dialog" aria-modal="true"><div class="box" id="mBox"></div></div>
+<script>(function(){
+if(!window.structuredClone)window.structuredClone=function(o){return o===undefined?o:JSON.parse(JSON.stringify(o))};
+if(!Array.prototype.at)Object.defineProperty(Array.prototype,'at',{value:function(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return this[n]},configurable:true,writable:true});
+if(!Array.prototype.flat)Object.defineProperty(Array.prototype,'flat',{value:function(d){d=d===undefined?1:d;return this.reduce(function(a,v){return a.concat(Array.isArray(v)&&d>0?v.flat(d-1):v)},[])},configurable:true,writable:true});
+if(!Array.prototype.flatMap)Object.defineProperty(Array.prototype,'flatMap',{value:function(f,t){return this.map(f,t).flat(1)},configurable:true,writable:true});
+if(!String.prototype.matchAll)Object.defineProperty(String.prototype,'matchAll',{value:function(re){var r=new RegExp(re.source,re.flags.indexOf('g')<0?re.flags+'g':re.flags),out=[],m;while((m=r.exec(this))!==null){out.push(m);if(m[0]==='')r.lastIndex++}return out[Symbol.iterator]()},configurable:true,writable:true});
+if(!String.prototype.replaceAll)Object.defineProperty(String.prototype,'replaceAll',{value:function(a,b){return typeof a==='string'?this.split(a).join(b):this.replace(a,b)},configurable:true,writable:true});
+if(!Object.fromEntries)Object.fromEntries=function(it){var o={};Array.from(it).forEach(function(p){o[p[0]]=p[1]});return o};
+if(!Promise.prototype.finally)Promise.prototype.finally=function(f){return this.then(function(v){return Promise.resolve(f()).then(function(){return v})},function(e){return Promise.resolve(f()).then(function(){throw e})})};
+if(window.Element&&!Element.prototype.closest)Element.prototype.closest=function(s){var e=this;while(e&&e.nodeType===1){if(e.matches(s))return e;e=e.parentElement}return null};
+if(window.Element&&!Element.prototype.matches)Element.prototype.matches=Element.prototype.webkitMatchesSelector;
+if(!window.crypto)window.crypto={};
+})();</script>
+<script>var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var _a;
+{
+  let toast2 = function(t) {
+    const a = $("#toast");
+    a.textContent = t;
+    a.classList.remove("hide");
+    clearTimeout(toast2.t);
+    toast2.t = setTimeout(() => a.classList.add("hide"), 3200);
+  }, estado2 = function(t) {
+    $("#estado").textContent = t;
+  }, bip2 = function(f = 1400, ms = 90) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f;
+      g.gain.value = 0.08;
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start();
+      setTimeout(() => o.stop(), ms);
+    } catch (e) {
+    }
+  }, digitoOk2 = function(c) {
+    if (!/^\d+$/.test(c) || ![8, 12, 13, 14].includes(c.length)) return null;
+    const d = c.split("").map(Number);
+    const chk = d.pop();
+    let s = 0;
+    d.reverse().forEach((x, i) => s += x * (i % 2 === 0 ? 3 : 1));
+    return (10 - s % 10) % 10 === chk;
+  }, armarDesc2 = function(r) {
+    let d = String(r.desc).trim().replace(/\s+/g, " ");
+    if (r.marca && !d.toLowerCase().includes(r.marca.toLowerCase())) d = d + " " + r.marca;
+    if (r.cant && !d.toLowerCase().includes(String(r.cant).toLowerCase())) d = d + " " + r.cant;
+    return d.slice(0, 200);
+  }, proxCodigo2 = function() {
+    const m = String(opc.pref || "ART-0001").match(/^(.*?)(\d+)$/);
+    const pre = m ? m[1] : String(opc.pref || "ART-"), ini = m ? parseInt(m[2], 10) : 1, w = m ? m[2].length : 4;
+    let n = ini;
+    const usados = new Set(lista.map((x) => x.codigo));
+    while (usados.has(pre + String(n).padStart(w, "0"))) n++;
+    return pre + String(n).padStart(w, "0");
+  }, agregar2 = function(raw) {
+    const c = String(raw || "").trim().replace(/\s+/g, "");
+    if (!c) return;
+    if (c.length > 40) {
+      toast2("El c\xF3digo es demasiado largo");
+      return;
+    }
+    const ex = lista.find((x) => x.barras === c);
+    if (ex) {
+      if (opc.rep === "sumar") {
+        ex.cantidad = (num(ex.cantidad) || 1) + 1;
+        guardar();
+        pintar2();
+        estado2(`Ya estaba: ${ex.descripcion || c}. Cantidad: ${ex.cantidad}`);
+      } else estado2(`Ya est\xE1 en el listado: ${ex.descripcion || c}`);
+      bip2(900, 140);
+      marcar2(ex.id);
+      return;
+    }
+    const dv = digitoOk2(c);
+    const m = memoria[c];
+    const it = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), barras: c, codigo: m && m.codigo ? m.codigo : opc.codmodo === "barras" ? c : proxCodigo2(), descripcion: m ? m.descripcion : "", iva: m && m.iva ? m.iva : opc.iva, unidad: m && m.unidad ? m.unidad : opc.uni, costo: m && m.costo ? m.costo : "", precio1: m && m.precio1 ? m.precio1 : "", precio2: m && m.precio2 ? m.precio2 : "", cantidad: 1, fuente: m ? m.origen || "Mis art\xEDculos" : "Buscando\u2026", fecha: hoy(), dv };
+    lista.unshift(it);
+    guardar();
+    pintar2();
+    bip2();
+    marcar2(it.id);
+    estado2(dv === false ? `Agregado ${c}. Atenci\xF3n: el d\xEDgito verificador no coincide, revis\xE1 que el c\xF3digo est\xE9 bien le\xEDdo.` : m ? `Agregado: ${m.descripcion}` : `Agregado ${c}. Buscando la descripci\xF3n\u2026`);
+    if (!m) {
+      cola = cola.then(async () => {
+        const r = await buscarEnInternet(c);
+        const x = lista.find((y) => y.id === it.id);
+        if (!x) return;
+        if (r && !x.descripcion) {
+          x.descripcion = r.desc;
+          x.fuente = r.fuente;
+          estado2(`Encontrado en ${r.fuente}: ${r.desc}`);
+        } else if (!r) {
+          x.fuente = navigator.onLine ? "No encontrado" : "Sin internet";
+          if (lista[0] && lista[0].id === x.id) estado2(`No se encontr\xF3 ${c} en internet. Escrib\xED la descripci\xF3n o toc\xE1 "Google" o "Mercado Libre".`);
+        }
+        guardar();
+        pintarFila2(x);
+      });
+    }
+  }, marcar2 = function(id) {
+    setTimeout(() => {
+      const tr = document.querySelector(`tr[data-id="${id}"]`);
+      if (tr) tr.scrollIntoView({ block: "nearest" });
+    }, 50);
+  }, fila2 = function(x) {
+    const q = encodeURIComponent(x.barras);
+    return `<tr data-id="${esc(x.id)}" class="${x.descripcion ? "" : "falta"}"><td><span class="cod">${esc(x.barras)}</span>${x.dv === false ? '<br><span class="tag">Revisar c\xF3digo</span>' : ""}<br><input data-f="codigo" value="${esc(x.codigo)}" aria-label="C\xF3digo del art\xEDculo" style="margin-top:4px;max-width:170px"></td><td class="ancho"><input data-f="descripcion" value="${esc(x.descripcion)}" placeholder="Descripci\xF3n" aria-label="Descripci\xF3n"><div class="fuente">${esc(x.fuente)} \xB7 <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}">Google</a> <a class="lnk" target="_blank" rel="noopener" href="https://listado.mercadolibre.com.ar/${q}">Mercado Libre</a></div></td><td><select data-f="iva" aria-label="IVA">${IVAS.map((v) => `<option${v === x.iva ? " selected" : ""}>${v}</option>`).join("")}</select></td><td><select data-f="unidad" aria-label="Unidad">${UNIS.map((v) => `<option${v === x.unidad ? " selected" : ""}>${v}</option>`).join("")}</select></td><td><input data-f="costo" inputmode="decimal" value="${esc(x.costo)}" placeholder="Costo" aria-label="Costo"></td><td><input data-f="precio1" inputmode="decimal" value="${esc(x.precio1)}" placeholder="${esc(opc.lista1 || "Precio")}" aria-label="${esc(opc.lista1 || "Precio")}">${opc.lista2 ? `<input data-f="precio2" inputmode="decimal" value="${esc(x.precio2)}" placeholder="${esc(opc.lista2)}" aria-label="${esc(opc.lista2)}" style="margin-top:4px">` : ""}</td><td><input data-f="cantidad" inputmode="decimal" value="${esc(x.cantidad)}" aria-label="Cantidad escaneada" style="max-width:80px"></td><td><button type="button" class="lnk" data-quitar="${esc(x.id)}">Quitar</button></td></tr>`;
+  }, pintar2 = function() {
+    const f = String($("#filtro").value || "").toLowerCase();
+    const ls = lista.filter((x) => !f || (x.barras + " " + x.codigo + " " + x.descripcion).toLowerCase().includes(f));
+    $("#tabla").innerHTML = lista.length ? `<thead><tr><th>C\xF3digo de barras y c\xF3digo</th><th>Descripci\xF3n</th><th>IVA</th><th>Unidad</th><th>Costo</th><th>Precio</th><th>Cantidad</th><th></th></tr></thead><tbody>${ls.slice(0, 500).map(fila2).join("")}</tbody>` : '<tbody><tr><td class="note">Todav\xEDa no hay art\xEDculos. Escane\xE1 el primero.</td></tr></tbody>';
+    kpis2();
+  }, pintarFila2 = function(x) {
+    const tr = document.querySelector(`tr[data-id="${x.id}"]`);
+    if (!tr) {
+      pintar2();
+      return;
+    }
+    const foc = tr.contains(document.activeElement);
+    if (foc) {
+      kpis2();
+      return;
+    }
+    tr.outerHTML = fila2(x);
+    kpis2();
+  }, kpis2 = function() {
+    const sin = lista.filter((x) => !x.descripcion).length, sp = lista.filter((x) => !num(x.precio1)).length;
+    $("#kpis").innerHTML = `<div><span>Art\xEDculos en el listado</span><b>${lista.length}</b></div><div><span>Sin descripci\xF3n</span><b>${sin}</b></div><div><span>Sin precio</span><b>${sp}</b></div><div><span>Unidades escaneadas</span><b>${lista.reduce((t, x) => t + num(x.cantidad), 0).toLocaleString("es-AR")}</b></div>`;
+  }, editar2 = function(e) {
+    const t = e.target, tr = t.closest("tr");
+    if (!tr || !t.dataset.f) return;
+    const x = lista.find((y) => y.id === tr.dataset.id);
+    if (!x) return;
+    x[t.dataset.f] = t.value;
+    if (t.dataset.f === "costo" && num(t.value) && !x.precio1Manual) {
+      const p = Math.round(num(t.value) * (1 + num(opc.margen) / 100));
+      x.precio1 = String(p);
+      const pi = tr.querySelector("[data-f=precio1]");
+      if (pi) pi.value = p;
+    }
+    if (t.dataset.f === "precio1") x.precio1Manual = true;
+    if (t.dataset.f === "descripcion") {
+      tr.classList.toggle("falta", !t.value.trim());
+      if (t.value.trim() && /No encontrado|Sin internet|Buscando/.test(x.fuente)) x.fuente = "Escrito a mano";
+    }
+    memoria[x.barras] = { descripcion: x.descripcion, codigo: x.codigo, iva: x.iva, unidad: x.unidad, costo: x.costo, precio1: x.precio1, precio2: x.precio2, origen: "Mis art\xEDculos" };
+    clearTimeout(pintar2.g);
+    pintar2.g = setTimeout(() => {
+      guardar();
+      kpis2();
+    }, 400);
+  }, aplicarTeclado2 = function() {
+    inp.setAttribute("inputmode", opc.teclado ? "numeric" : "none");
+    $("#bTeclado").textContent = opc.teclado ? "Ocultar teclado" : "Mostrar teclado";
+  }, abrirModal2 = function(h, alCerrar) {
+    $("#mBox").innerHTML = h + '<div class="acts" style="margin-top:12px"><button type="button" data-cerrar>Cerrar</button></div>';
+    $("#modal").classList.remove("hide");
+    $("#modal")._c = alCerrar;
+  }, cerrarModal2 = function() {
+    $("#modal").classList.add("hide");
+    const f = $("#modal")._c;
+    $("#modal")._c = null;
+    if (f) f();
+    inp.focus();
+  }, parseCSV2 = function(t) {
+    t = t.replace(/^\uFEFF/, "");
+    const sep = (t.split("\n")[0].match(/;/g) || []).length > (t.split("\n")[0].match(/,/g) || []).length ? ";" : t.split("\n")[0].includes("	") ? "	" : ",";
+    const rows = [];
+    let row = [], f = "", q = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) {
+        if (c === '"') {
+          if (t[i + 1] === '"') {
+            f += '"';
+            i++;
+          } else q = false;
+        } else f += c;
+      } else if (c === '"') q = true;
+      else if (c === sep) {
+        row.push(f);
+        f = "";
+      } else if (c === "\n" || c === "\r") {
+        if (c === "\r" && t[i + 1] === "\n") i++;
+        row.push(f);
+        f = "";
+        if (row.some((x) => x.trim())) rows.push(row);
+        row = [];
+      } else f += c;
+    }
+    row.push(f);
+    if (row.some((x) => x.trim())) rows.push(row);
+    return rows;
+  }, filasExport2 = function() {
+    const l2 = opc.lista2 && opc.lista2.trim();
+    const h = ["codigo", "codigo de barras", "descripcion", "iva", "unidad", opc.lista1 || "Minorista"].concat(l2 ? [l2] : []);
+    const datos = lista.filter((x) => x.descripcion && x.descripcion.trim()).slice().reverse().map((x) => [x.codigo || x.barras, x.barras, x.descripcion.trim(), x.iva, x.unidad, num(x.precio1) ? String(num(x.precio1)) : ""].concat(l2 ? [num(x.precio2) ? String(num(x.precio2)) : ""] : []));
+    return { h, datos };
+  }, aviso2 = function() {
+    const sin = lista.filter((x) => !x.descripcion || !x.descripcion.trim()).length;
+    return sin ? ` Quedaron afuera ${sin} art\xEDculos sin descripci\xF3n.` : "";
+  }, descargar2 = function(blob, nombre) {
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = u;
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4e3);
+  };
+  var toast = toast2, estado = estado2, bip = bip2, digitoOk = digitoOk2, armarDesc = armarDesc2, proxCodigo = proxCodigo2, agregar = agregar2, marcar = marcar2, fila = fila2, pintar = pintar2, pintarFila = pintarFila2, kpis = kpis2, editar = editar2, aplicarTeclado = aplicarTeclado2, abrirModal = abrirModal2, cerrarModal = cerrarModal2, parseCSV = parseCSV2, filasExport = filasExport2, aviso = aviso2, descargar = descargar2;
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const esc = (v) => String(v != null ? v : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const num = (v) => {
+    let s = String(v != null ? v : "").trim().replace(/[\s$]/g, "");
+    if (!s) return 0;
+    s = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/\.(?=\d{3}(\D|$))/g, "");
+    return parseFloat(s) || 0;
+  };
+  const money = (n) => "$ " + (Number(n) || 0).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const hoy = () => {
+    const d = /* @__PURE__ */ new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  };
+  const leer = (k, d) => {
+    try {
+      const v = localStorage.getItem(k);
+      return v ? JSON.parse(v) : d;
+    } catch (e) {
+      return d;
+    }
+  };
+  const guardarLS = (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) {
+      toast2("No se pudo guardar en este equipo");
+    }
+  };
+  let lista = leer("esc-lista", []);
+  let memoria = leer("esc-memoria", {});
+  let opc = Object.assign({ iva: "21", uni: "unidades", codmodo: "barras", pref: "ART-0001", lista1: "Minorista", lista2: "", margen: "40", rep: "sumar", teclado: true }, leer("esc-opc", {}));
+  const guardar = () => {
+    guardarLS("esc-lista", lista);
+    guardarLS("esc-memoria", memoria);
+  };
+  let ac = null;
+  async function getJSON(url, ms = 8e3) {
+    const c = window.AbortController ? new AbortController() : null;
+    const t = setTimeout(() => c && c.abort(), ms);
+    try {
+      const r = await fetch(url, c ? { signal: c.signal } : {});
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) {
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  const off = (base, nom) => [nom, async (c) => {
+    const j = await getJSON(base + "/api/v2/product/" + encodeURIComponent(c) + ".json?fields=product_name,product_name_es,generic_name_es,brands,quantity");
+    const p = j && j.status === 1 && j.product;
+    if (!p) return null;
+    const n = p.product_name_es || p.product_name || p.generic_name_es || "";
+    if (!n.trim()) return null;
+    return { desc: n, marca: (p.brands || "").split(",")[0].trim(), cant: p.quantity || "" };
+  }];
+  const FUENTES = [
+    off("https://world.openfoodfacts.org", "Open Food Facts"),
+    off("https://world.openproductsfacts.org", "Open Products Facts"),
+    off("https://world.openbeautyfacts.org", "Open Beauty Facts"),
+    off("https://world.openpetfoodfacts.org", "Open Pet Food Facts"),
+    ["UPCitemdb", async (c) => {
+      const j = await getJSON("https://api.upcitemdb.com/prod/trial/lookup?upc=" + encodeURIComponent(c));
+      const it = j && j.items && j.items[0];
+      return it && it.title ? { desc: it.title, marca: it.brand || "", cant: "" } : null;
+    }]
+  ];
+  async function buscarEnInternet(c) {
+    if (!navigator.onLine) return null;
+    const off4 = FUENTES.slice(0, 4).map(([n, f]) => f(c).then((r2) => r2 ? __spreadProps(__spreadValues({}, r2), { fuente: n }) : null));
+    const rs = await Promise.all(off4);
+    let r = rs.find(Boolean);
+    if (!r) {
+      const u = await FUENTES[4][1](c);
+      if (u) r = __spreadProps(__spreadValues({}, u), { fuente: "UPCitemdb" });
+    }
+    return r ? { desc: armarDesc2(r), fuente: r.fuente } : null;
+  }
+  let cola = Promise.resolve();
+  const IVAS = ["21", "10.5", "27", "Exento", "No gravado"], UNIS = ["unidades", "kilogramos", "litros", "metros", "docenas", "packs"];
+  $("#tabla").addEventListener("input", editar2);
+  $("#tabla").addEventListener("change", (e) => {
+    if (e.target.tagName === "SELECT") editar2(e);
+  });
+  $("#tabla").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-quitar]");
+    if (!b) return;
+    lista = lista.filter((x) => x.id !== b.dataset.quitar);
+    guardar();
+    pintar2();
+  });
+  $("#filtro").addEventListener("input", pintar2);
+  const inp = $("#cod");
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === "Tab") {
+      if (inp.value.trim()) {
+        e.preventDefault();
+        const v = inp.value;
+        inp.value = "";
+        agregar2(v);
+      }
+    }
+  });
+  $("#bAgregar").addEventListener("click", () => {
+    const v = inp.value;
+    inp.value = "";
+    agregar2(v);
+    inp.focus();
+  });
+  $("#bTeclado").addEventListener("click", () => {
+    opc.teclado = !opc.teclado;
+    guardarLS("esc-opc", opc);
+    aplicarTeclado2();
+    inp.blur();
+    setTimeout(() => inp.focus(), 50);
+  });
+  document.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if (t === inp || /INPUT|SELECT|TEXTAREA/.test(t.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (/^[0-9A-Za-z]$/.test(e.key)) {
+      inp.focus();
+    }
+  });
+  $("#modal").addEventListener("click", (e) => {
+    if (e.target.id === "modal" || e.target.closest("[data-cerrar]")) cerrarModal2();
+  });
+  $("#bCam").addEventListener("click", async () => {
+    if (!("BarcodeDetector" in window)) {
+      toast2("Este navegador no lee c\xF3digos con la c\xE1mara. Us\xE1 el lector.");
+      return;
+    }
+    let det;
+    try {
+      const fs = await BarcodeDetector.getSupportedFormats();
+      det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39"].filter((f) => fs.includes(f)) });
+    } catch (e) {
+      toast2("No se pudo iniciar el lector de la c\xE1mara");
+      return;
+    }
+    let st;
+    try {
+      st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    } catch (e) {
+      toast2("Falta el permiso de la c\xE1mara");
+      return;
+    }
+    let vivo = true;
+    abrirModal2('<h2>Apunt\xE1 al c\xF3digo de barras</h2><video id="cv" playsinline muted></video><p class="note">Se agrega solo. Pod\xE9s seguir escaneando; toc\xE1 "Cerrar" al terminar.</p>', () => {
+      vivo = false;
+      st.getTracks().forEach((t) => t.stop());
+    });
+    const v = $("#cv");
+    v.srcObject = st;
+    await v.play().catch(() => {
+    });
+    let ult = "", tu = 0;
+    const paso = async () => {
+      if (!vivo) return;
+      try {
+        const r = await det.detect(v);
+        if (r.length) {
+          const c = r[0].rawValue;
+          if (c !== ult || Date.now() - tu > 2500) {
+            ult = c;
+            tu = Date.now();
+            agregar2(c);
+          }
+        }
+      } catch (e) {
+      }
+      setTimeout(paso, 250);
+    };
+    paso();
+  });
+  const OPC = { iva: "#o-iva", uni: "#o-uni", codmodo: "#o-codmodo", pref: "#o-pref", lista1: "#o-lista1", lista2: "#o-lista2", margen: "#o-margen", rep: "#o-rep" };
+  for (const k in OPC) {
+    const e = $(OPC[k]);
+    e.value = (_a = opc[k]) != null ? _a : "";
+    e.addEventListener("change", () => {
+      opc[k] = e.value.trim();
+      guardarLS("esc-opc", opc);
+      if (k === "lista1" || k === "lista2") pintar2();
+    });
+  }
+  const normH = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  $("#o-imp").addEventListener("change", async (e) => {
+    const fl = e.target.files[0];
+    e.target.value = "";
+    if (!fl) return;
+    try {
+      const rows = parseCSV2(await fl.text());
+      const h = rows.shift().map(normH);
+      const ix = (n2) => h.findIndex((x) => x === n2);
+      const iB = h.findIndex((x) => x.includes("barra")), iC = ix("codigo"), iD = h.findIndex((x) => x.startsWith("descrip")), iI = ix("iva"), iU = ix("unidad");
+      const iP = h.findIndex((x, i) => ![iB, iC, iD, iI, iU].includes(i));
+      let n = 0;
+      for (const r of rows) {
+        const b = (r[iB] || "").trim();
+        if (!b) continue;
+        memoria[b] = { descripcion: (r[iD] || "").trim(), codigo: (r[iC] || "").trim(), iva: IVAS.includes((r[iI] || "").trim()) ? r[iI].trim() : void 0, unidad: (r[iU] || "").trim() || void 0, precio1: iP >= 0 ? (r[iP] || "").trim() : "", origen: "Ya est\xE1 en Asistente" };
+        n++;
+      }
+      guardar();
+      $("#o-info").textContent = `Cargu\xE9 ${n} art\xEDculos con c\xF3digo de barras de tu listado de Asistente. Al escanearlos se completan solos y se marcan como "Ya est\xE1 en Asistente".`;
+      toast2(`${n} art\xEDculos de Asistente cargados`);
+    } catch (err) {
+      toast2("No se pudo leer el archivo");
+    }
+  });
+  const csvCel = (v) => {
+    v = String(v != null ? v : "");
+    return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  };
+  $("#bCsv").addEventListener("click", () => {
+    const { h, datos } = filasExport2();
+    if (!datos.length) {
+      toast2("No hay art\xEDculos con descripci\xF3n para exportar");
+      return;
+    }
+    const csv = [h, ...datos].map((r) => r.map(csvCel).join(",")).join("\r\n") + "\r\n";
+    descargar2(new Blob([csv], { type: "text/csv;charset=utf-8" }), `Articulos para Asistente ${hoy()}.csv`);
+    toast2(`CSV con ${datos.length} art\xEDculos descargado.${aviso2()}`);
+  });
+  $("#bCopiar").addEventListener("click", async () => {
+    const { h, datos } = filasExport2();
+    if (!datos.length) {
+      toast2("No hay art\xEDculos con descripci\xF3n");
+      return;
+    }
+    const tsv = [h, ...datos].map((r) => r.map((v) => String(v).replace(/[\t\n\r]/g, " ")).join("	")).join("\n");
+    try {
+      await navigator.clipboard.writeText(tsv);
+      toast2(`Copiados ${datos.length} art\xEDculos. En Asistente: "M\xE1s opciones" \u2192 "Importar listado nuevo" \u2192 pegar.${aviso2()}`);
+    } catch (e) {
+      abrirModal2('<h2>Copi\xE1 este texto</h2><textarea style="width:100%;min-height:200px;font:13px ui-monospace,monospace">' + esc(tsv) + "</textarea>");
+    }
+  });
+  $("#bXlsx").addEventListener("click", async () => {
+    const { h, datos } = filasExport2();
+    if (!datos.length) {
+      toast2("No hay art\xEDculos con descripci\xF3n");
+      return;
+    }
+    if (!window.XLSX) await new Promise((r, j) => {
+      const s = document.createElement("script");
+      s.src = "lib/xlsx.mini.min.js";
+      s.onload = r;
+      s.onerror = j;
+      document.head.appendChild(s);
+    }).catch(() => {
+    });
+    if (!window.XLSX) {
+      toast2("No se pudo armar la planilla");
+      return;
+    }
+    const ws = XLSX.utils.aoa_to_sheet([h, ...datos.map((r) => r.map((v, i) => i >= 5 && v !== "" ? Number(v) : v))]);
+    ws["!cols"] = h.map((x, i) => ({ wch: i === 2 ? 50 : 16 }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Articulos");
+    const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    descargar2(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `Articulos ${hoy()}.xlsx`);
+    toast2(`Planilla con ${datos.length} art\xEDculos descargada.${aviso2()}`);
+  });
+  $("#bVaciar").addEventListener("click", () => {
+    abrirModal2('<h2>\xBFVaciar el listado?</h2><p>Se borran los art\xEDculos escaneados de esta lista. Las descripciones que ya escribiste quedan recordadas para la pr\xF3xima vez.</p><div class="acts"><button type="button" class="pri" id="v-si">Vaciar</button></div>');
+    $("#v-si").addEventListener("click", () => {
+      lista = [];
+      guardar();
+      pintar2();
+      cerrarModal2();
+      toast2("Listado vac\xEDo");
+    });
+  });
+  aplicarTeclado2();
+  pintar2();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {
+  });
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {
+  });
+  window.__esc = { agregar: agregar2, filasExport: filasExport2, lista: () => lista };
+}
+</script>
+</body>
+</html>

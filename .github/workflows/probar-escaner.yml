@@ -1,0 +1,103 @@
+name: Probar el escáner de artículos
+on:
+  push:
+    paths: ['escaner/**', '.github/workflows/probar-escaner.yml', '.github/prueba-escaner*.js']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 28, arch: x86, nombre: 'Android 9 (2018)'}
+          - {api: 30, arch: x86_64, nombre: 'Android 11'}
+          - {api: 33, arch: x86_64, nombre: 'Android 13'}
+          - {api: 35, arch: x86_64, nombre: 'Android 15'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i ws@8.18.0 --no-save >/dev/null 2>&1
+      - run: sleep 60
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Guion
+        run: |
+          cat > p.sh <<'SH'
+          O=esc$1; echo "== $2 ==" > $O.txt
+          adb wait-for-device; sleep 20
+          adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --enable-remote-debugging" > /data/local/tmp/chrome-command-line' || true
+          adb shell am set-debug-app --persistent com.android.chrome || true
+          adb shell am force-stop com.android.chrome || true
+          adb shell am start -a android.intent.action.VIEW -d "https://infominorte-prog.github.io/taller-argentos/escaner/?v=$RANDOM" com.android.chrome >> $O.txt 2>&1
+          sleep 25
+          adb forward tcp:9222 localabstract:chrome_devtools_remote
+          node .github/prueba-escaner-cdp.js $O.png >> $O.txt 2>&1 || echo "no se pudo hacer la prueba" >> $O.txt
+          SH
+          chmod +x p.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: ${{ matrix.arch }}
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: ./p.sh ${{ matrix.api }} "${{ matrix.nombre }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esc-android-${{ matrix.api }}
+          path: esc*.*
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - shell: bash
+        run: |
+          sleep 60
+          npm i playwright@1.48.2 >/dev/null 2>&1
+          cat > w.js <<'JS'
+          const { chromium } = require('playwright'); const fs = require('fs');
+          const EXPR = require('./.github/prueba-escaner-expr.js');
+          (async () => { const out = [];
+            for (const channel of ['msedge', 'chrome']) { try {
+              const b = await chromium.launch({ channel }); const ctx = await b.newContext({ acceptDownloads: true, viewport: { width: 1366, height: 800 } }); const p = await ctx.newPage();
+              await p.goto('https://infominorte-prog.github.io/taller-argentos/escaner/?v=' + Date.now(), { waitUntil: 'networkidle' });
+              const r = await p.evaluate(EXPR);
+              const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#bCsv')]);
+              await dl.saveAs(`escaner-${channel}.csv`);
+              const [dx] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#bXlsx')]);
+              await dx.saveAs(`escaner-${channel}.xlsx`);
+              await p.screenshot({ path: `escaner-${channel}.png`, fullPage: true });
+              out.push(`== Windows ${channel} ==\n${r}\nCSV descargado:\n${fs.readFileSync(`escaner-${channel}.csv`, 'utf8')}`);
+              await b.close(); } catch (e) { out.push(`== Windows ${channel} ==\nNO SE PUDO PROBAR: ${e.message}`) } }
+            fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); })();
+          JS
+          node w.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esc-windows
+          path: escaner-*.*
+  publicar:
+    needs: [android, windows]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: res
+          merge-multiple: true
+      - run: cat res/*.txt > res/escaner-diagnostico.txt; ls res
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: diagnostico-escaner
+          name: Diagnóstico del escáner
+          body: Resultado de las pruebas automáticas del escáner de artículos.
+          files: res/*
+          prerelease: true
+          make_latest: false
