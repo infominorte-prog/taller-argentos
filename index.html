@@ -298,7 +298,7 @@ tr.bajo td{background:var(--ld7)}
 </style>
 <section id="tab-stock" class="hide">
  <div class="otbar"><h2>Stock de repuestos e insumos</h2>
-  <div class="acts"><button type="button" id="sNuevo" class="pri">Nuevo artículo</button><button type="button" id="sEtiq">Imprimir etiquetas</button><button type="button" id="sMovs">Movimientos</button></div></div>
+  <div class="acts"><button type="button" id="sNuevo" class="pri">Nuevo artículo</button><button type="button" id="sEtiq">Imprimir etiquetas</button><button type="button" id="sMovs">Movimientos</button><button type="button" id="sLector">Carga con el lector</button><button type="button" id="sAsis">Pasar a Asistente Factura</button></div></div>
  <div class="kpis" id="sKpis"></div>
  <div class="buscar">
   <input type="search" id="sBus" data-buscar="stock" data-scan="1" placeholder="Buscar por texto o código, o pasar el lector">
@@ -940,6 +940,48 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
     const f = compilar2($("#sBus").value), cat = $("#sCat").value, sb = $("#sBajo").checked;
     const ls = vals.filter((s) => (!cat || s.categoria === cat) && (!sb || num(s.minimo) && num(s.cantidad) <= num(s.minimo)) && f(textoItem(s))).sort((a, b) => a.codigo.localeCompare(b.codigo));
     $("#tStock").innerHTML = ls.length ? `<thead><tr><th><input type="checkbox" id="sTodos" aria-label="Elegir todos" style="width:auto"></th><th>C\xF3digo</th><th>Descripci\xF3n</th><th>Categor\xEDa</th><th>Ubicaci\xF3n</th><th>Cantidad</th><th>M\xEDnimo</th><th>Costo</th><th>Venta</th><th>Valor a costo</th><th></th></tr></thead><tbody>${ls.slice(0, 400).map((s) => `<tr class="${num(s.minimo) && num(s.cantidad) <= num(s.minimo) ? "bajo" : ""}"><td><input type="checkbox" data-sel="${esc(s.id)}" style="width:auto" aria-label="Elegir para etiquetas"></td><td class="cod">${esc(s.codigo)}${s.codFab ? `<br><small class="note">${esc(s.codFab)}</small>` : ""}</td><td><b>${esc(s.descripcion)}</b>${s.marca || s.compat ? `<br><small class="note">${esc([s.marca, s.compat].filter(Boolean).join(" \xB7 "))}</small>` : ""}</td><td>${esc(s.categoria + (s.tipo ? " \xB7 " + s.tipo : ""))}</td><td>${esc(s.ubicacion)}</td><td class="n"><b>${esc(cant(s.cantidad))}</b> ${esc(s.unidad || "")}</td><td class="n">${esc(cant(s.minimo))}</td><td class="n">${money(s.costo)}</td><td class="n">${money(s.precio)}</td><td class="n">${money(num(s.cantidad) * num(s.costo))}</td><td><button type="button" class="lnk" data-ver="${esc(s.id)}">Abrir</button> <button type="button" class="lnk" data-mov="${esc(s.id)}">Entrada o salida</button></td></tr>`).join("")}</tbody>` : `<tbody><tr><td class="note">${vals.length ? "No hay art\xEDculos que coincidan." : 'Todav\xEDa no hay art\xEDculos. Toc\xE1 "Nuevo art\xEDculo".'}</td></tr></tbody>`;
+  }, armarDescWeb2 = function(r) {
+    const limpio = (t) => String(t || "").replace(/[\u212E]/g, "").replace(/\s+e$/i, "").replace(/\s+/g, " ").trim();
+    let d = limpio(r.desc);
+    const marca = limpio(r.marca);
+    if (marca && !d.toLowerCase().includes(marca.toLowerCase())) d = d + " " + marca;
+    const cn = limpio(r.cant);
+    if (cn && !d.toLowerCase().includes(cn.toLowerCase())) {
+      const n = (cn.match(/[\d.,]+/) || [""])[0];
+      const re = n ? new RegExp("(^|\\s)" + n.replace(/[.]/g, "\\.") + "(\\s|$)") : null;
+      if (re && re.test(d)) d = d.replace(re, " " + cn + " ").trim();
+      else d = d + " " + cn;
+    }
+    return d.replace(/\s+/g, " ").slice(0, 200);
+  }, linksWeb2 = function(c) {
+    return `<a href="https://www.google.com/search?q=${encodeURIComponent(c)}" target="_blank" rel="noopener">Google</a> \xB7 <a href="https://listado.mercadolibre.com.ar/${encodeURIComponent(c)}" target="_blank" rel="noopener">Mercado Libre</a>`;
+  }, completarDesdeWeb2 = function(c) {
+    const n = $("#i-web");
+    if (!n) return;
+    if (!/^\d{6,14}$/.test(String(c).trim())) {
+      n.innerHTML = "";
+      return;
+    }
+    n.textContent = "Buscando la descripci\xF3n en internet\u2026";
+    buscarProductoWeb(c).then((r) => {
+      const n2 = $("#i-web");
+      if (!n2) return;
+      if (r) {
+        if (!$("#i-desc").value.trim()) $("#i-desc").value = r.desc;
+        if (r.marca && !$("#i-marca").value.trim()) $("#i-marca").value = r.marca;
+        n2.innerHTML = "Descripci\xF3n encontrada en " + esc(r.fuente) + ". Revisala antes de guardar.";
+      } else n2.innerHTML = "No se encontr\xF3 en internet. Buscalo en " + linksWeb2(c) + " y escrib\xED la descripci\xF3n.";
+    });
+  }, filasAsistente2 = function(items3, iva, lista) {
+    const h = ["codigo", "codigo de barras", "descripcion", "iva", "unidad", lista || "Minorista"];
+    const datos = items3.filter((x) => x.descripcion).map((x) => [x.codigo, /^[0-9A-Za-z-]{1,40}$/.test(x.codFab || "") ? x.codFab : "", x.descripcion.slice(0, 200), iva, UNI_ASIS[x.unidad] || "unidades", x.precio ? String(Math.round(num(x.precio) * 100) / 100) : ""]);
+    return { h, datos, sinDesc: items3.length - datos.length };
+  }, csvAsistente2 = function(h, d) {
+    const q = (v) => {
+      v = String(v == null ? "" : v);
+      return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    return [h].concat(d).map((r) => r.map(q).join(",")).join("\r\n") + "\r\n";
   }, fichaItem2 = function(id, pre = {}) {
     const s = id ? C.stock.get(id) : __spreadValues({ codigo: proxCodigo(), categoria: "Repuesto", unidad: "Unidad", cantidad: "", minimo: "" }, pre);
     const c = cfg();
@@ -962,9 +1004,10 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
   <label style="grid-column:1/-1">Notas<input id="i-notas" value="${esc(s.notas || "")}"></label>
  </div>
  <datalist id="dlTipos">${[.../* @__PURE__ */ new Set([...TIPOS_INS, "Tren delantero", "Frenos", "Encendido", "Inyecci\xF3n", "Distribuci\xF3n", "Suspensi\xF3n", "Embrague", "Refrigeraci\xF3n", "El\xE9ctrico", ...[...C.stock.values()].map((x) => x.tipo).filter(Boolean)])].map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
- <p class="note">Precio sugerido con ${esc(c.margen || 0)} % de ganancia: <b id="i-sugp"></b> <button type="button" class="lnk" id="i-usar">Usar este precio</button></p>
+ <p class="note" id="i-web"></p><p class="note">Precio sugerido con ${esc(c.margen || 0)} % de ganancia: <b id="i-sugp"></b> <button type="button" class="lnk" id="i-usar">Usar este precio</button></p>
  <div class="acts" style="margin-top:10px"><button type="button" class="pri" id="i-save">Guardar art\xEDculo</button>${id ? `<button type="button" id="i-mov">Entrada o salida</button><button type="button" id="i-etq">Imprimir etiqueta</button><button type="button" id="i-del">Eliminar</button>` : ""}</div>
  ${id ? `<h3 style="font-size:20px;margin:18px 0 6px">\xDAltimos movimientos</h3>${movs.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Motivo</th><th>Saldo</th></tr></thead><tbody>${movs.map((m) => `<tr><td>${esc(fechaTxt(m.fecha))}</td><td>${esc(m.tipo)}</td><td class="n">${esc(cant(m.cant))}</td><td>${esc(m.motivo)}</td><td class="n">${esc(cant(m.saldo))}</td></tr>`).join("")}</tbody></table></div>` : '<p class="note">Sin movimientos.</p>'}` : ""}`);
+    if (!id && s.codFab && !s.descripcion) completarDesdeWeb2(s.codFab);
     const sp = () => {
       const v = num($("#i-costo").value) * (1 + num(c.margen) / 100);
       $("#i-sugp").textContent = money(v);
@@ -1405,7 +1448,7 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       }
     }, 400);
   };
-  var abrirIdb = abrirIdb2, aviso = aviso2, toast = toast2, compilar = compilar2, sugerirEn = sugerirEn2, cerrarSug = cerrarSug2, pintarLista = pintarLista2, pintarMembrete = pintarMembrete2, pintarCfg = pintarCfg2, refresh = refresh2, filaRep = filaRep2, filaIns = filaIns2, filaMo = filaMo2, filaScan = filaScan2, filaChk = filaChk2, tabla = tabla2, calc = calc2, pintarFotos = pintarFotos2, pintarRubros = pintarRubros2, pintarOT = pintarOT2, pintarPrevias = pintarPrevias2, ponerStockEnFila = ponerStockEnFila2, buscarDominio = buscarDominio2, abrirOT = abrirOT2, estadoKm = estadoKm2, sugerir = sugerir2, abrirModal = abrirModal2, cerrarModal = cerrarModal2, items = items2, datosDoc = datosDoc2, textoResumen = textoResumen2, pintarHist = pintarHist2, pintarVeh = pintarVeh2, nuevaParaDominio = nuevaParaDominio2, pintarStock = pintarStock2, fichaItem = fichaItem2, movItem = movItem2, svgQR = svgQR2, svgBarras = svgBarras2, imprimirEtiquetas = imprimirEtiquetas2, hidratarLogo = hidratarLogo2, buscarCodigo = buscarCodigo2, usarCodigo = usarCodigo2, cargarPdfjs = cargarPdfjs2, pintarBib = pintarBib2, estadoPago = estadoPago2, pintarPagos = pintarPagos2, pintarSaldo = pintarSaldo2, estadoVeh = estadoVeh2, textoAviso = textoAviso2, todosEstados = todosEstados2, pintarAlertas = pintarAlertas2, pintarTurnos = pintarTurnos2, nuevoTurno = nuevoTurno2, pintarServ = pintarServ2, fichaServ = fichaServ2, movsMes = movsMes2, pintarCaja = pintarCaja2, nuevoMov = nuevoMov2, pintarEmp = pintarEmp2, fichaEmp = fichaEmp2, fid = fid2, pintarPuntos = pintarPuntos2, pintarInicio = pintarInicio2, aplicarTema = aplicarTema2, ir = ir2, snap = snap2;
+  var abrirIdb = abrirIdb2, aviso = aviso2, toast = toast2, compilar = compilar2, sugerirEn = sugerirEn2, cerrarSug = cerrarSug2, pintarLista = pintarLista2, pintarMembrete = pintarMembrete2, pintarCfg = pintarCfg2, refresh = refresh2, filaRep = filaRep2, filaIns = filaIns2, filaMo = filaMo2, filaScan = filaScan2, filaChk = filaChk2, tabla = tabla2, calc = calc2, pintarFotos = pintarFotos2, pintarRubros = pintarRubros2, pintarOT = pintarOT2, pintarPrevias = pintarPrevias2, ponerStockEnFila = ponerStockEnFila2, buscarDominio = buscarDominio2, abrirOT = abrirOT2, estadoKm = estadoKm2, sugerir = sugerir2, abrirModal = abrirModal2, cerrarModal = cerrarModal2, items = items2, datosDoc = datosDoc2, textoResumen = textoResumen2, pintarHist = pintarHist2, pintarVeh = pintarVeh2, nuevaParaDominio = nuevaParaDominio2, pintarStock = pintarStock2, armarDescWeb = armarDescWeb2, linksWeb = linksWeb2, completarDesdeWeb = completarDesdeWeb2, filasAsistente = filasAsistente2, csvAsistente = csvAsistente2, fichaItem = fichaItem2, movItem = movItem2, svgQR = svgQR2, svgBarras = svgBarras2, imprimirEtiquetas = imprimirEtiquetas2, hidratarLogo = hidratarLogo2, buscarCodigo = buscarCodigo2, usarCodigo = usarCodigo2, cargarPdfjs = cargarPdfjs2, pintarBib = pintarBib2, estadoPago = estadoPago2, pintarPagos = pintarPagos2, pintarSaldo = pintarSaldo2, estadoVeh = estadoVeh2, textoAviso = textoAviso2, todosEstados = todosEstados2, pintarAlertas = pintarAlertas2, pintarTurnos = pintarTurnos2, nuevoTurno = nuevoTurno2, pintarServ = pintarServ2, fichaServ = fichaServ2, movsMes = movsMes2, pintarCaja = pintarCaja2, nuevoMov = nuevoMov2, pintarEmp = pintarEmp2, fichaEmp = fichaEmp2, fid = fid2, pintarPuntos = pintarPuntos2, pintarInicio = pintarInicio2, aplicarTema = aplicarTema2, ir = ir2, snap = snap2;
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const esc = (v) => String(v != null ? v : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const num = (v) => {
@@ -2081,6 +2124,172 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
     if (b.dataset.ver) fichaItem2(b.dataset.ver);
     if (b.dataset.mov) movItem2(b.dataset.mov);
   });
+  async function webJSON(url, ms = 12e3) {
+    const ac = window.AbortController ? new AbortController() : null;
+    const t = setTimeout(() => ac && ac.abort(), ms);
+    try {
+      const r = await fetch(url, ac ? { signal: ac.signal } : {});
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) {
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  const WEB_OFF = [["https://world.openfoodfacts.org", "Open Food Facts"], ["https://world.openproductsfacts.org", "Open Products Facts"], ["https://world.openbeautyfacts.org", "Open Beauty Facts"], ["https://world.openpetfoodfacts.org", "Open Pet Food Facts"]];
+  async function buscarProductoWeb(c) {
+    c = String(c || "").trim();
+    if (!/^\d{6,14}$/.test(c) || !navigator.onLine) return null;
+    const ronda = () => Promise.all(WEB_OFF.map(([b, nom]) => webJSON(b + "/api/v2/product/" + encodeURIComponent(c) + ".json?fields=product_name,product_name_es,generic_name_es,brands,quantity").then((j) => {
+      const q = j && j.status === 1 && j.product;
+      const n = q && (q.product_name_es || q.product_name || q.generic_name_es || "");
+      return n && n.trim() ? { desc: n, marca: (q.brands || "").split(",")[0].trim(), cant: q.quantity || "", fuente: nom } : null;
+    })));
+    let r = (await ronda()).find(Boolean);
+    if (!r) {
+      await new Promise((z) => setTimeout(z, 1500));
+      r = (await ronda()).find(Boolean);
+    }
+    if (!r) {
+      const j = await webJSON("https://api.upcitemdb.com/prod/trial/lookup?upc=" + encodeURIComponent(c));
+      const it = j && j.items && j.items[0];
+      if (it && it.title) r = { desc: it.title, marca: it.brand || "", cant: "", fuente: "UPCitemdb" };
+    }
+    return r ? { desc: armarDescWeb2(r), marca: r.marca || "", fuente: r.fuente } : null;
+  }
+  $("#sLector").addEventListener("click", () => {
+    const vistos = [];
+    abrirModal2(`<h2>Carga con el lector</h2><p class="note">Pas\xE1 los c\xF3digos de barras uno tras otro. Si el art\xEDculo ya est\xE1 en el stock, le suma 1. Si es nuevo, lo crea con c\xF3digo propio y busca la descripci\xF3n en internet. Lo que no se encuentre queda marcado para que lo escribas.</p>
+ <div class="grid"><label style="grid-column:1/-1">C\xF3digo de barras<input id="r-cod" autocomplete="off" placeholder="Toc\xE1 ac\xE1 y pas\xE1 el lector"></label><label>Los nuevos van como<select id="r-cat"><option>Repuesto</option><option>Insumo</option></select></label></div>
+ <p class="note" id="r-est"></p><div class="scroll"><table class="stack" id="r-tab"></table></div>`);
+    const pintar = () => {
+      $("#r-tab").innerHTML = vistos.length ? `<thead><tr><th>C\xF3digo</th><th>Descripci\xF3n</th><th>Costo</th><th>Precio de venta</th><th>Cantidad</th></tr></thead><tbody>${vistos.map((id) => {
+        const x = C.stock.get(id);
+        if (!x) return "";
+        const falta = !x.descripcion;
+        return `<tr${falta ? ' style="background:var(--soft,#fff6d0)"' : ""}><td data-l="C\xF3digo"><span class="cod">${esc(x.codigo)}</span><br><small>${esc(x.codFab || "")}</small></td><td data-l="Descripci\xF3n"><input data-r="descripcion" data-id="${esc(id)}" value="${esc(x.descripcion || "")}" placeholder="${x.buscando ? "Buscando en internet\u2026" : "Escrib\xED la descripci\xF3n"}">${falta && !x.buscando ? `<small>${linksWeb2(x.codFab)}</small>` : ""}</td><td data-l="Costo"><input data-r="costo" data-id="${esc(id)}" inputmode="decimal" value="${x.costo ? esc(String(x.costo).replace(".", ",")) : ""}"></td><td data-l="Precio de venta"><input data-r="precio" data-id="${esc(id)}" inputmode="decimal" value="${x.precio ? esc(String(x.precio).replace(".", ",")) : ""}"></td><td data-l="Cantidad" class="n">${esc(cant(x.cantidad))}</td></tr>`;
+      }).join("")}</tbody>` : "";
+    };
+    const est = (t) => {
+      $("#r-est").textContent = t;
+    };
+    $("#r-tab").addEventListener("change", async (e) => {
+      const i = e.target.closest("[data-r]");
+      if (!i) return;
+      const x = C.stock.get(i.dataset.id);
+      if (!x) return;
+      const n = __spreadValues({}, x);
+      const f = i.dataset.r;
+      if (f === "descripcion") {
+        n.descripcion = i.value.trim();
+        delete n.buscando;
+      } else {
+        n[f] = num(i.value);
+        if (f === "costo" && !x.precio && n.costo) n.precio = Math.round(n.costo * (1 + num(cfg().margen) / 100) * 100) / 100;
+      }
+      await put("stock", x.id, n);
+      if (f === "costo") pintar();
+    });
+    const leer = async (raw) => {
+      const c = String(raw || "").trim().replace(/\s+/g, "");
+      if (!c) return;
+      let x = [...C.stock.values()].find((y) => y.codFab === c || y.codigo === c);
+      if (x) {
+        await moverStock(x.id, "Entrada", 1, "Carga con el lector");
+        est("Sumado 1: " + (x.descripcion || c));
+      } else {
+        const id = uid();
+        x = { id, codigo: proxCodigo(), codFab: c, descripcion: "", categoria: $("#r-cat").value, tipo: "", marca: "", compat: "", ubicacion: "", unidad: "Unidad", costo: 0, precio: 0, minimo: 0, notas: "", cantidad: 0, buscando: true };
+        await put("stock", id, x);
+        await moverStock(id, "Entrada", 1, "Carga con el lector");
+        est("Nuevo art\xEDculo " + x.codigo + ". Buscando la descripci\xF3n\u2026");
+        buscarProductoWeb(c).then(async (r) => {
+          const y = C.stock.get(id);
+          if (!y) return;
+          const n = __spreadValues({}, y);
+          delete n.buscando;
+          if (r && !n.descripcion) {
+            n.descripcion = r.desc;
+            if (r.marca) n.marca = r.marca;
+            est("Encontrado en " + r.fuente + ": " + r.desc);
+          } else if (!r) est("No se encontr\xF3 " + c + " en internet: escrib\xED la descripci\xF3n.");
+          await put("stock", id, n);
+          if ($("#r-tab")) pintar();
+        });
+      }
+      const k = vistos.indexOf(x.id);
+      if (k >= 0) vistos.splice(k, 1);
+      vistos.unshift(x.id);
+      pintar();
+    };
+    const inp = $("#r-cod");
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        e.stopPropagation();
+        const v = inp.value;
+        inp.value = "";
+        leer(v);
+      }
+    });
+    window.__lector = leer;
+    setTimeout(() => inp.focus(), 100);
+  });
+  const UNI_ASIS = { Unidad: "unidades", Litro: "litros", Metro: "metros", Kilo: "kilogramos", Juego: "unidades", Par: "unidades", Caja: "unidades" };
+  $("#sAsis").addEventListener("click", () => {
+    const sel = $$("#tStock [data-sel]:checked").map((c) => c.dataset.sel);
+    abrirModal2(`<h2>Pasar art\xEDculos a Asistente Factura Electr\xF3nica</h2><p class="note">Se arma el archivo con el formato de importaci\xF3n de Asistente: c\xF3digo propio, c\xF3digo de barras, descripci\xF3n, IVA, unidad y precio de venta. En Asistente entr\xE1 a <b>M\xE1s opciones \u2192 Importar listado nuevo</b> y sub\xED el archivo, o peg\xE1 lo copiado.</p>
+ <div class="grid"><label>Art\xEDculos<select id="a-cuales"><option value="todos">Todo el stock (${C.stock.size})</option>${sel.length ? `<option value="sel" selected>Solo los elegidos con la casilla (${sel.length})</option>` : ""}</select></label><label>IVA<select id="a-iva"><option>21</option><option>10.5</option><option>Exento</option><option>No gravado</option></select></label><label>Nombre de la lista de precios en Asistente<input id="a-lista" value="Minorista"></label></div>
+ <p class="note" id="a-res"></p><div class="acts"><button type="button" class="pri" id="a-csv">Descargar archivo para Asistente</button><button type="button" id="a-cop">Copiar para pegar en Asistente</button></div>`);
+    const armar = () => {
+      const items3 = $("#a-cuales").value === "sel" ? sel.map((i) => C.stock.get(i)).filter(Boolean) : [...C.stock.values()];
+      const r = filasAsistente2(items3.sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))), $("#a-iva").value, $("#a-lista").value.trim() || "Minorista");
+      $("#a-res").textContent = r.datos.length + " art\xEDculos listos" + (r.sinDesc ? ". Quedan afuera " + r.sinDesc + " sin descripci\xF3n: completalos en el stock." : ".");
+      return r;
+    };
+    armar();
+    ["#a-cuales", "#a-iva", "#a-lista"].forEach((k) => $(k).addEventListener("change", armar));
+    $("#a-csv").addEventListener("click", () => {
+      const r = armar();
+      if (!r.datos.length) {
+        toast2("No hay art\xEDculos con descripci\xF3n");
+        return;
+      }
+      const b = new Blob([csvAsistente2(r.h, r.datos)], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = "articulos para Asistente " + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 2e3);
+      toast2("Archivo descargado");
+    });
+    $("#a-cop").addEventListener("click", async () => {
+      const r = armar();
+      const t = [r.h].concat(r.datos).map((x) => x.join("	")).join("\n");
+      try {
+        await navigator.clipboard.writeText(t);
+        toast2("Copiado: pegalo en Asistente");
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          toast2("Copiado: pegalo en Asistente");
+        } catch (_) {
+          toast2("No se pudo copiar");
+        }
+        ta.remove();
+      }
+    });
+  });
+  window.__asis = { filasAsistente: filasAsistente2, csvAsistente: csvAsistente2, buscarProductoWeb, stock: () => [...C.stock.values()] };
   $("#sNuevo").addEventListener("click", () => fichaItem2(null));
   $("#sMovs").addEventListener("click", () => {
     const ms = [...C.movs.values()].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 200);

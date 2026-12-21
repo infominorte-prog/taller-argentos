@@ -1,8 +1,8 @@
 name: Probar el escáner de artículos
-# v3
+# v4
 on:
   push:
-    paths: ['escaner/**', '.github/workflows/probar-escaner.yml', '.github/prueba-escaner*.js']
+    paths: ['escaner/**', 'index.html', '.github/workflows/probar-escaner.yml', '.github/prueba-escaner*.js']
   workflow_dispatch:
 permissions:
   contents: write
@@ -37,6 +37,9 @@ jobs:
           sleep 25
           adb forward tcp:9222 localabstract:chrome_devtools_remote
           node .github/prueba-escaner-cdp.js $O.png >> $O.txt 2>&1 || echo "no se pudo hacer la prueba" >> $O.txt
+          adb shell am start -a android.intent.action.VIEW -d "https://infominorte-prog.github.io/taller-argentos/?pruebalector=$RANDOM" com.android.chrome >> $O.txt 2>&1
+          sleep 25
+          node .github/prueba-escaner-cdp.js taller$1.png pruebalector ./prueba-lector-expr.js >> $O.txt 2>&1 || echo "no se pudo probar el taller" >> $O.txt
           SH
           chmod +x p.sh
       - uses: reactivecircus/android-emulator-runner@v2
@@ -50,7 +53,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: esc-android-${{ matrix.api }}
-          path: esc*.*
+          path: |
+            esc*.*
+            taller*.png
   windows:
     runs-on: windows-latest
     steps:
@@ -66,7 +71,7 @@ jobs:
           const { chromium } = require('playwright'); const fs = require('fs');
           const EXPR = require('./.github/prueba-escaner-expr.js');
           (async () => { const out = [];
-            for (const channel of ['msedge', 'chrome']) { try {
+            for (const channel of ['msedge']) { try {
               const b = await chromium.launch({ channel }); const ctx = await b.newContext({ acceptDownloads: true, viewport: { width: 1366, height: 800 } }); const p = await ctx.newPage();
               await p.goto('https://infominorte-prog.github.io/taller-argentos/escaner/?v=' + Date.now(), { waitUntil: 'networkidle' });
               const r = await p.evaluate(EXPR);
@@ -77,6 +82,15 @@ jobs:
               await p.screenshot({ path: `escaner-${channel}.png`, fullPage: true });
               out.push(`== Windows ${channel} ==\n${r}\nCSV descargado:\n${fs.readFileSync(`escaner-${channel}.csv`, 'utf8')}`);
               await b.close(); fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); } catch (e) { out.push(`== Windows ${channel} ==\nNO SE PUDO PROBAR: ${e.message}`) } }
+            for (const channel of ['msedge']) { try {
+              const b = await chromium.launch({ channel }); const p = await b.newPage({ viewport: { width: 1366, height: 800 }, acceptDownloads: true });
+              await p.goto('https://infominorte-prog.github.io/taller-argentos/?pruebalector=' + Date.now(), { waitUntil: 'networkidle' });
+              const r = await p.evaluate(require('./.github/prueba-lector-expr.js'));
+              const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#a-csv')]);
+              await dl.saveAs('escaner-taller.csv');
+              await p.screenshot({ path: 'escaner-taller-windows.png', fullPage: true });
+              out.push(`== Windows ${channel}, app del taller ==\n${r}\nArchivo descargado:\n${fs.readFileSync('escaner-taller.csv', 'utf8')}`);
+              await b.close(); } catch (e) { out.push(`== Windows app del taller ==\nNO SE PUDO PROBAR: ${e.message}`) } }
             fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); })();
           JS
           node w.js > escaner-windows-log.txt 2>&1 || true
