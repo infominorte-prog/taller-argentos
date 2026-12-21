@@ -1,4 +1,5 @@
 name: Probar el escáner de artículos
+# v2
 on:
   push:
     paths: ['escaner/**', '.github/workflows/probar-escaner.yml', '.github/prueba-escaner*.js']
@@ -60,7 +61,7 @@ jobs:
       - shell: bash
         run: |
           sleep 60
-          npm i playwright@1.48.2 >/dev/null 2>&1
+          npm i playwright@1.48.2 > escaner-npm.log 2>&1 || true
           cat > w.js <<'JS'
           const { chromium } = require('playwright'); const fs = require('fs');
           const EXPR = require('./.github/prueba-escaner-expr.js');
@@ -78,7 +79,8 @@ jobs:
               await b.close(); } catch (e) { out.push(`== Windows ${channel} ==\nNO SE PUDO PROBAR: ${e.message}`) } }
             fs.writeFileSync('escaner-windows.txt', out.join('\n\n')); })();
           JS
-          node w.js
+          node w.js > escaner-windows-log.txt 2>&1 || true
+          ls >> escaner-windows-log.txt
       - uses: actions/upload-artifact@v4
         with:
           name: esc-windows

@@ -167,10 +167,18 @@ var _a;
     d.reverse().forEach((x, i) => s += x * (i % 2 === 0 ? 3 : 1));
     return (10 - s % 10) % 10 === chk;
   }, armarDesc2 = function(r) {
-    let d = String(r.desc).trim().replace(/\s+/g, " ");
-    if (r.marca && !d.toLowerCase().includes(r.marca.toLowerCase())) d = d + " " + r.marca;
-    if (r.cant && !d.toLowerCase().includes(String(r.cant).toLowerCase())) d = d + " " + r.cant;
-    return d.slice(0, 200);
+    const limpio = (t) => String(t || "").replace(/[\u212E]/g, "").replace(/\s+e$/i, "").replace(/\s+/g, " ").trim();
+    let d = limpio(r.desc);
+    const low = () => d.toLowerCase();
+    const marca = limpio(r.marca);
+    if (marca && !low().includes(marca.toLowerCase())) d = d + " " + marca;
+    const cant = limpio(r.cant);
+    const n = (cant.match(/[\d.,]+/) || [""])[0];
+    if (cant && !low().includes(cant.toLowerCase())) {
+      if (n && new RegExp("(^|\\s)" + n.replace(/[.]/g, "\\.") + "(\\s|$)").test(d)) d = d.replace(new RegExp("(^|\\s)" + n.replace(/[.]/g, "\\.") + "(\\s|$)"), " " + cant + " ").trim();
+      else d = d + " " + cant;
+    }
+    return d.replace(/\s+/g, " ").slice(0, 200);
   }, proxCodigo2 = function() {
     const m = String(opc.pref || "ART-0001").match(/^(.*?)(\d+)$/);
     const pre = m ? m[1] : String(opc.pref || "ART-"), ini = m ? parseInt(m[2], 10) : 1, w = m ? m[2].length : 4;
