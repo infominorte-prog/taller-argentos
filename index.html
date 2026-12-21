@@ -430,6 +430,8 @@ tr.bajo td{background:var(--ld7)}
    <label>Punto de venta<input id="c-pv" inputmode="numeric"></label>
    <label>Tipo de comprobante<select id="c-cbte"><option value="11">Factura C (monotributo)</option><option value="6">Factura B</option><option value="1">Factura A</option></select></label>
    <label>Código de empresa en Asistente Factura Electrónica<input id="c-emp"></label>
+   <label style="grid-column:1/-1">Clave de Gemini (para que el lector complete solo los artículos)<input id="c-gem" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+   <p class="note" style="grid-column:1/-1;margin:0">Se saca gratis en aistudio.google.com/apikey con una cuenta de Google. Queda guardada solo en este equipo. <button type="button" class="lnk" id="c-gemProbar">Probar la clave</button> <span id="c-gemRes"></span></p>
   </div></div>
   <div class="sec"><h2>Impresora de etiquetas</h2><div class="body grid">
    <label>Ancho de la etiqueta (milímetros)<input id="c-ew" inputmode="numeric"></label>
@@ -666,7 +668,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }, pintarCfg2 = function() {
     var _a;
     const c = cfg();
-    const m = { "#c-wa": c.wa, "#c-mail": c.email, "#c-cuit": c.cuit, "#c-vh": c.valorHora, "#c-margen": c.margen, "#c-pv": c.pv, "#c-cbte": c.cbte, "#c-emp": c.empresa, "#c-ew": c.ew, "#c-eh": c.eh, "#c-etipo": c.etipo, "#c-eprecio": c.eprecio, "#c-intKm": c.intKm, "#c-intMeses": c.intMeses, "#c-anticipa": c.anticipa, "#c-minDias": c.minDias, "#c-kmDia": c.kmDia, "#c-texto": c.texto, "#c-fNombre": c.fNombre, "#c-fPts": c.fPts, "#c-fRef": c.fRef, "#c-fSellos": c.fSellos, "#c-fPremio": c.fPremio, "#c-imp": c.imp, "#c-tema": c.tema };
+    const m = { "#c-wa": c.wa, "#c-mail": c.email, "#c-cuit": c.cuit, "#c-vh": c.valorHora, "#c-margen": c.margen, "#c-pv": c.pv, "#c-cbte": c.cbte, "#c-emp": c.empresa, "#c-ew": c.ew, "#c-eh": c.eh, "#c-etipo": c.etipo, "#c-eprecio": c.eprecio, "#c-intKm": c.intKm, "#c-intMeses": c.intMeses, "#c-anticipa": c.anticipa, "#c-minDias": c.minDias, "#c-kmDia": c.kmDia, "#c-texto": c.texto, "#c-fNombre": c.fNombre, "#c-fPts": c.fPts, "#c-fRef": c.fRef, "#c-fSellos": c.fSellos, "#c-fPremio": c.fPremio, "#c-imp": c.imp, "#c-tema": c.tema, "#c-gem": c.gemini };
     for (const k in m) {
       const e = $(k);
       if (document.activeElement !== e) e.value = (_a = m[k]) != null ? _a : "";
@@ -969,8 +971,10 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       if (r) {
         if (!$("#i-desc").value.trim()) $("#i-desc").value = r.desc;
         if (r.marca && !$("#i-marca").value.trim()) $("#i-marca").value = r.marca;
-        n2.innerHTML = "Descripci\xF3n encontrada en " + esc(r.fuente) + ". Revisala antes de guardar.";
-      } else n2.innerHTML = "No se encontr\xF3 en internet. Buscalo en " + linksWeb2(c) + " y escrib\xED la descripci\xF3n.";
+        if (r.rubro && !$("#i-tipo").value.trim()) $("#i-tipo").value = r.rubro;
+        if (r.unidad) $("#i-uni").value = r.unidad;
+        n2.innerHTML = "Datos encontrados en " + esc(r.fuente) + ". Revisalos antes de guardar.";
+      } else n2.innerHTML = (errGemini ? esc(errGemini) + " " : "") + "No se encontr\xF3 en internet. Buscalo en " + linksWeb2(c) + " y escrib\xED la descripci\xF3n.";
     });
   }, filasAsistente2 = function(items3, iva, lista) {
     const h = ["codigo", "codigo de barras", "descripcion", "iva", "unidad", lista || "Minorista"];
@@ -1636,9 +1640,20 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
     await put("config", "taller", __spreadProps(__spreadValues({}, cfg()), { logo: null }));
     if (old == null ? void 0 : old.id) delFile(old.id);
   });
+  $("#c-gemProbar").addEventListener("click", async () => {
+    const k = $("#c-gem").value.trim();
+    const o = $("#c-gemRes");
+    if (!k) {
+      o.textContent = "Peg\xE1 la clave primero.";
+      return;
+    }
+    o.textContent = "Probando con una Coca-Cola de 500 ml\u2026";
+    const r = await buscarConGemini("7790895000782", k);
+    o.textContent = r ? "Funciona. Gemini encontr\xF3: " + armarDescWeb2(r) + (r.marca ? " (marca " + r.marca + ")" : "") + ". Toc\xE1 Guardar para dejarla puesta." : errGemini || "La clave respondi\xF3 pero no encontr\xF3 el producto de prueba. Guardala y prob\xE1 escaneando.";
+  });
   $("#c-save").addEventListener("click", async () => {
     const g = (id) => $(id).value.trim();
-    await put("config", "taller", __spreadProps(__spreadValues({}, cfg()), { wa: g("#c-wa"), email: g("#c-mail"), cuit: g("#c-cuit"), valorHora: g("#c-vh"), margen: g("#c-margen"), pv: g("#c-pv") || "1", cbte: g("#c-cbte"), empresa: g("#c-emp"), ew: g("#c-ew") || "50", eh: g("#c-eh") || "30", etipo: g("#c-etipo"), eprecio: g("#c-eprecio"), intKm: g("#c-intKm"), intMeses: g("#c-intMeses"), anticipa: g("#c-anticipa"), minDias: g("#c-minDias"), kmDia: g("#c-kmDia"), texto: g("#c-texto"), fNombre: g("#c-fNombre") || "Puntos Argentos", fPts: g("#c-fPts"), fRef: g("#c-fRef"), fSellos: String(Math.min(12, Math.max(2, parseInt(g("#c-fSellos")) || 6))), fPremio: g("#c-fPremio"), imp: g("#c-imp"), tema: g("#c-tema") }));
+    await put("config", "taller", __spreadProps(__spreadValues({}, cfg()), { wa: g("#c-wa"), email: g("#c-mail"), cuit: g("#c-cuit"), valorHora: g("#c-vh"), margen: g("#c-margen"), pv: g("#c-pv") || "1", cbte: g("#c-cbte"), empresa: g("#c-emp"), ew: g("#c-ew") || "50", eh: g("#c-eh") || "30", etipo: g("#c-etipo"), eprecio: g("#c-eprecio"), intKm: g("#c-intKm"), intMeses: g("#c-intMeses"), anticipa: g("#c-anticipa"), minDias: g("#c-minDias"), kmDia: g("#c-kmDia"), texto: g("#c-texto"), fNombre: g("#c-fNombre") || "Puntos Argentos", fPts: g("#c-fPts"), fRef: g("#c-fRef"), fSellos: String(Math.min(12, Math.max(2, parseInt(g("#c-fSellos")) || 6))), fPremio: g("#c-fPremio"), imp: g("#c-imp"), tema: g("#c-tema"), gemini: g("#c-gem") }));
     toast2("Datos del taller guardados");
   });
   const stockTag = (r) => {
@@ -2138,6 +2153,55 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
     }
   }
   const WEB_OFF = [["https://world.openfoodfacts.org", "Open Food Facts"], ["https://world.openproductsfacts.org", "Open Products Facts"], ["https://world.openbeautyfacts.org", "Open Beauty Facts"], ["https://world.openpetfoodfacts.org", "Open Pet Food Facts"]];
+  let errGemini = "";
+  async function buscarConGemini(c, clave) {
+    const k = String(clave || cfg().gemini || "").trim();
+    if (!k || !navigator.onLine) return null;
+    errGemini = "";
+    const prompt = "Busc\xE1 en Google el c\xF3digo de barras EAN " + c + '. Es un producto que se vende en Argentina: puede ser un repuesto o insumo automotor, un lubricante, una herramienta, un art\xEDculo de ferreter\xEDa o de almac\xE9n. Fijate en Mercado Libre, tiendas, distribuidores y fabricantes que muestren exactamente ese c\xF3digo. Respond\xE9 SOLO con un objeto JSON, sin ning\xFAn texto antes ni despu\xE9s, con esta forma: {"encontrado":true,"descripcion":"nombre del producto, sin la marca y sin la presentaci\xF3n","marca":"marca","presentacion":"contenido o medida, por ejemplo 4 litros, 1 kilo, 12 V 55 W, juego x 4","rubro":"rubro, por ejemplo Lubricantes, Filtros, Frenos, Encendido, Limpieza","unidad":"una de estas: Unidad, Litro, Metro, Kilo, Juego, Par, Caja"}. Si no encontr\xE1s ning\xFAn resultado con ese c\xF3digo exacto respond\xE9 {"encontrado":false}. No inventes datos.';
+    for (const mod of ["gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
+      const ac = window.AbortController ? new AbortController() : null;
+      const t = setTimeout(() => ac && ac.abort(), 45e3);
+      try {
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + mod + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": k }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } }), signal: ac ? ac.signal : void 0 });
+        if (!r.ok) {
+          let m = "";
+          try {
+            const e = await r.json();
+            m = e.error && [e.error.status, e.error.message].filter(Boolean).join(" ") || "";
+          } catch (_) {
+          }
+          if (r.status === 400 && /API_KEY|api key/i.test(m) || r.status === 401 || r.status === 403 && /PERMISSION|API_KEY|api key/i.test(m)) {
+            errGemini = "La clave de Gemini no es v\xE1lida. Revisala en Datos del taller.";
+            return null;
+          }
+          errGemini = "Gemini respondi\xF3 con error " + r.status + (m ? " (" + m + ")" : "");
+          continue;
+        }
+        const j = await r.json();
+        const txt = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map((x) => x.text || "").join("");
+        const mm = txt.match(/\{[\s\S]*\}/);
+        if (!mm) {
+          errGemini = "Gemini no devolvi\xF3 datos";
+          continue;
+        }
+        let o;
+        try {
+          o = JSON.parse(mm[0]);
+        } catch (_) {
+          errGemini = "Gemini devolvi\xF3 datos ilegibles";
+          continue;
+        }
+        if (!o.encontrado || !o.descripcion) return null;
+        return { desc: String(o.descripcion), marca: String(o.marca || ""), cant: String(o.presentacion || ""), rubro: String(o.rubro || ""), unidad: String(o.unidad || ""), fuente: "Google (v\xEDa Gemini)" };
+      } catch (e) {
+        errGemini = e && e.name === "AbortError" ? "Gemini tard\xF3 demasiado" : "No se pudo conectar con Gemini";
+      } finally {
+        clearTimeout(t);
+      }
+    }
+    return null;
+  }
   async function buscarProductoWeb(c) {
     c = String(c || "").trim();
     if (!/^\d{6,14}$/.test(c) || !navigator.onLine) return null;
@@ -2147,7 +2211,9 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       return n && n.trim() ? { desc: n, marca: (q.brands || "").split(",")[0].trim(), cant: q.quantity || "", fuente: nom } : null;
     })));
     let r = (await ronda()).find(Boolean);
-    if (!r) {
+    const conGem = !!String(cfg().gemini || "").trim();
+    if (!r && conGem) r = await buscarConGemini(c);
+    if (!r && !conGem) {
       await new Promise((z) => setTimeout(z, 1500));
       r = (await ronda()).find(Boolean);
     }
@@ -2156,7 +2222,7 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       const it = j && j.items && j.items[0];
       if (it && it.title) r = { desc: it.title, marca: it.brand || "", cant: "", fuente: "UPCitemdb" };
     }
-    return r ? { desc: armarDescWeb2(r), marca: r.marca || "", fuente: r.fuente } : null;
+    return r ? { desc: armarDescWeb2(r), marca: r.marca || "", rubro: r.rubro || "", unidad: UNIDADES.includes(r.unidad) ? r.unidad : "", presentacion: r.cant || "", fuente: r.fuente } : null;
   }
   $("#sLector").addEventListener("click", () => {
     const vistos = [];
@@ -2168,7 +2234,7 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
         const x = C.stock.get(id);
         if (!x) return "";
         const falta = !x.descripcion;
-        return `<tr${falta ? ' style="background:var(--soft,#fff6d0)"' : ""}><td data-l="C\xF3digo"><span class="cod">${esc(x.codigo)}</span><br><small>${esc(x.codFab || "")}</small></td><td data-l="Descripci\xF3n"><input data-r="descripcion" data-id="${esc(id)}" value="${esc(x.descripcion || "")}" placeholder="${x.buscando ? "Buscando en internet\u2026" : "Escrib\xED la descripci\xF3n"}">${falta && !x.buscando ? `<small>${linksWeb2(x.codFab)}</small>` : ""}</td><td data-l="Costo"><input data-r="costo" data-id="${esc(id)}" inputmode="decimal" value="${x.costo ? esc(String(x.costo).replace(".", ",")) : ""}"></td><td data-l="Precio de venta"><input data-r="precio" data-id="${esc(id)}" inputmode="decimal" value="${x.precio ? esc(String(x.precio).replace(".", ",")) : ""}"></td><td data-l="Cantidad" class="n">${esc(cant(x.cantidad))}</td></tr>`;
+        return `<tr${falta ? ' style="background:var(--soft,#fff6d0)"' : ""}><td data-l="C\xF3digo"><span class="cod">${esc(x.codigo)}</span><br><small>${esc(x.codFab || "")}</small></td><td data-l="Descripci\xF3n"><input data-r="descripcion" data-id="${esc(id)}" value="${esc(x.descripcion || "")}" placeholder="${x.buscando ? "Buscando en internet\u2026" : "Escrib\xED la descripci\xF3n"}">${x.descripcion && (x.marca || x.tipo || x.origenDesc) ? `<small>${esc([x.marca && "Marca: " + x.marca, x.tipo && "Rubro: " + x.tipo, x.unidad, x.origenDesc].filter(Boolean).join(" \xB7 "))}</small>` : ""}${falta && !x.buscando ? `<small>${linksWeb2(x.codFab)}</small>` : ""}</td><td data-l="Costo"><input data-r="costo" data-id="${esc(id)}" inputmode="decimal" value="${x.costo ? esc(String(x.costo).replace(".", ",")) : ""}"></td><td data-l="Precio de venta"><input data-r="precio" data-id="${esc(id)}" inputmode="decimal" value="${x.precio ? esc(String(x.precio).replace(".", ",")) : ""}"></td><td data-l="Cantidad" class="n">${esc(cant(x.cantidad))}</td></tr>`;
       }).join("")}</tbody>` : "";
     };
     const est = (t) => {
@@ -2212,8 +2278,11 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
           if (r && !n.descripcion) {
             n.descripcion = r.desc;
             if (r.marca) n.marca = r.marca;
+            if (r.rubro && !n.tipo) n.tipo = r.rubro;
+            if (r.unidad) n.unidad = r.unidad;
+            n.origenDesc = r.fuente;
             est("Encontrado en " + r.fuente + ": " + r.desc);
-          } else if (!r) est("No se encontr\xF3 " + c + " en internet: escrib\xED la descripci\xF3n.");
+          } else if (!r) est((errGemini ? errGemini + " " : "") + "No se encontr\xF3 " + c + " en internet: escrib\xED la descripci\xF3n.");
           await put("stock", id, n);
           if ($("#r-tab")) pintar();
         });
@@ -2289,7 +2358,7 @@ Burela 87, San Salvador de Jujuy${c.wa ? " \xB7 WhatsApp " + c.wa : ""}${c.email
       }
     });
   });
-  window.__asis = { filasAsistente: filasAsistente2, csvAsistente: csvAsistente2, buscarProductoWeb, stock: () => [...C.stock.values()] };
+  window.__asis = { filasAsistente: filasAsistente2, csvAsistente: csvAsistente2, buscarProductoWeb, buscarConGemini, err: () => errGemini, stock: () => [...C.stock.values()] };
   $("#sNuevo").addEventListener("click", () => fichaItem2(null));
   $("#sMovs").addEventListener("click", () => {
     const ms = [...C.movs.values()].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 200);

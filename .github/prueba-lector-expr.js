@@ -15,6 +15,7 @@ module.exports = `(async function(){var $=function(s){return document.querySelec
   $('#sAsis').click();await W(400);log.push('Asistente: '+$('#a-res').textContent);
   var it=Array.from(document.querySelectorAll('#tStock tr')).length;
   var r=window.__asis.filasAsistente(window.__asis.stock(),'21','Minorista');
+  var g=await window.__asis.buscarConGemini('7790895000782','AIzaSyClaveInventadaParaPrueba0000000000');log.push('Gemini con clave inventada: '+(g?'respondió datos (no debería)':window.__asis.err()));
   log.push('archivo para Asistente:\\n'+window.__asis.csvAsistente(r.h,r.datos));
  }catch(e){log.push('ERROR EN LA PRUEBA: '+e.message)}
  log.push('errores de JavaScript: '+(errs.length?errs.join(' / '):'ninguno'));return log.join('\\n')})()`;
